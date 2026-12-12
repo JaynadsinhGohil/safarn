@@ -1,8 +1,8 @@
 # Safarn
 
-**Safarn is a modern travel-planning web application for discovering destinations, building itineraries, managing travel budgets, saving experiences, and sharing trips.**
+**Live Website:** https://safarn.vercel.app
 
-*(Currently in Phase 6: Frontend implementation with local persistence. Cloud backend integration is planned for Phase 7).*
+**Safarn is an editorial travel-planning web application for discovering destinations, building multi-city itineraries, managing multi-currency travel budgets, saving experiences, and sharing trips.**
 
 ## Overview
 
