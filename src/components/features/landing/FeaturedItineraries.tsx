@@ -35,8 +35,8 @@ export function FeaturedItineraries() {
             </p>
           </div>
 
-          {/* Interactive Filter Pills */}
-          <div className="flex flex-wrap gap-2 p-1.5 rounded-full bg-surface-container/60 border border-border/40">
+          {/* Interactive Filter Pills (horizontally scrollable on mobile) */}
+          <div className="flex items-center gap-1.5 p-1.5 rounded-full bg-surface-container/60 border border-border/40 w-full lg:w-auto max-w-full overflow-x-auto no-scrollbar">
             {CATEGORIES.map((category) => {
               const active = selectedCategory === category;
               return (
@@ -45,7 +45,7 @@ export function FeaturedItineraries() {
                   type="button"
                   onClick={() => setSelectedCategory(category)}
                   className={cn(
-                    'relative px-4 py-2 rounded-full text-xs font-medium transition-colors z-10',
+                    'relative px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-colors z-10',
                     active ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
                   )}
                 >

@@ -78,7 +78,7 @@ export function MyTrips() {
 
       {/* Filter Bar with animated status pills */}
       <div className="flex flex-col md:flex-row gap-4 justify-between items-center bg-surface/70 backdrop-blur-md p-2 rounded-2xl border border-border/40">
-        <div className="flex items-center gap-1 w-full md:w-auto overflow-x-auto pb-1 md:pb-0" role="tablist" aria-label="Filter trips by status">
+        <div className="flex items-center gap-1 w-full md:w-auto overflow-x-auto no-scrollbar pb-1 md:pb-0" role="tablist" aria-label="Filter trips by status">
           {STATUS_TABS.map((tab) => {
             const active = activeTab === tab.value;
             return (
