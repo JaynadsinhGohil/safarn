@@ -45,7 +45,7 @@ export interface Activity {
   time?: string;
   location?: string;
   estimatedCost?: number;
-  type?: 'sightseeing' | 'food' | 'relaxation' | 'adventure' | 'custom';
+  type?: 'sightseeing' | 'food' | 'relaxation' | 'adventure' | 'culture' | 'nature' | 'spiritual' | 'custom';
 }
 
 export interface ItineraryDay {

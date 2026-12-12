@@ -1,8 +1,9 @@
-import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, useMemo } from 'react';
 import type { UserSettings, WishlistState, Notification, Currency } from '@/types';
 import { settingsService } from '@/services/settingsService';
 import { wishlistService } from '@/services/wishlistService';
 import { notificationService } from '@/services/notificationService';
+import { useAuth } from '@/context/AuthContext';
 
 interface UserProfile {
   id: string;
@@ -22,7 +23,7 @@ interface SettingsContextType {
 
   // Profile
   profile: UserProfile;
-  updateProfile: (profile: Partial<UserProfile>) => void;
+  updateProfile: (profile: Partial<UserProfile>) => Promise<void> | void;
 
   // Wishlist — context owns reactive state; wishlistService handles persistence
   wishlist: WishlistState;
@@ -42,10 +43,24 @@ interface SettingsContextType {
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
 
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
+  const { user, updateUserProfile } = useAuth();
   const [settings, setSettings] = useState<UserSettings>(() => settingsService.getSettings());
-  const [profile, setProfile] = useState<UserProfile>(() => settingsService.getProfile());
+  const [localProfile, setLocalProfile] = useState<UserProfile>(() => settingsService.getProfile());
   const [wishlist, setWishlist] = useState<WishlistState>(() => wishlistService.get());
   const [notifications, setNotifications] = useState<Notification[]>(() => notificationService.getAll());
+
+  const profile: UserProfile = useMemo(() => {
+    if (user) {
+      return {
+        id: user.id,
+        name: user.name || user.email || 'Traveler',
+        email: user.email || '',
+        phone: user.phone,
+        avatar: user.avatar,
+      };
+    }
+    return localProfile;
+  }, [user, localProfile]);
 
   // Sync theme with ThemeProvider when setting changes
   useEffect(() => {
@@ -61,10 +76,19 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     updateSettings({ currency: c });
   }, [updateSettings]);
 
-  const updateProfile = useCallback((partial: Partial<UserProfile>) => {
+  const updateProfile = useCallback(async (partial: Partial<UserProfile>) => {
+    if (user) {
+      await updateUserProfile({
+        name: partial.name,
+        email: partial.email,
+        phone: partial.phone,
+        avatar: partial.avatar,
+      });
+      return;
+    }
     const updated = settingsService.saveProfile(partial);
-    setProfile(updated);
-  }, []);
+    setLocalProfile(updated);
+  }, [user, updateUserProfile]);
 
   const toggleDestinationWishlist = useCallback((id: string) => {
     const updated = wishlistService.toggleDestination(id);

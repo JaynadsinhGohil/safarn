@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { MotionConfig } from 'framer-motion';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { TripProvider } from '@/context/TripContext';
 import { SettingsProvider } from '@/context/SettingsContext';
@@ -8,9 +9,12 @@ import { PublicLayout } from '@/components/layout/PublicLayout';
 import { ItineraryLayout } from '@/components/layout/ItineraryLayout';
 import { ProtectedRoute } from '@/components/layout/ProtectedRoute';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { Toaster } from '@/components/ui/toaster';
 import { Landing } from '@/pages/Landing';
 import { Login } from '@/pages/Login';
 import { Signup } from '@/pages/Signup';
+import { ForgotPassword } from '@/pages/ForgotPassword';
+import { ResetPassword } from '@/pages/ResetPassword';
 import { Onboarding } from '@/pages/Onboarding';
 import { Dashboard } from '@/pages/Dashboard';
 import { MyTrips } from '@/pages/MyTrips';
@@ -30,7 +34,8 @@ import { DestinationDetail } from '@/pages/DestinationDetail';
 
 function App() {
   return (
-    <ThemeProvider defaultTheme="light" storageKey="globetrotter-theme">
+    <MotionConfig reducedMotion="user">
+      <ThemeProvider defaultTheme="light" storageKey="globetrotter-theme">
       <AuthProvider>
         <SettingsProvider>
           <TripProvider>
@@ -45,6 +50,8 @@ function App() {
                   {/* Auth & Onboarding Routes (No Navbar/Footer) */}
                   <Route path="/login" element={<Login />} />
                   <Route path="/signup" element={<Signup />} />
+                  <Route path="/forgot-password" element={<ForgotPassword />} />
+                  <Route path="/reset-password" element={<ResetPassword />} />
                   <Route path="/onboarding" element={<Onboarding />} />
 
                   {/* Public Shared Itinerary — no auth required */}
@@ -78,11 +85,13 @@ function App() {
                   <Route path="*" element={<Navigate to="/dashboard" replace />} />
                 </Routes>
               </Router>
+              <Toaster />
             </ErrorBoundary>
           </TripProvider>
         </SettingsProvider>
       </AuthProvider>
     </ThemeProvider>
+    </MotionConfig>
   );
 }
 

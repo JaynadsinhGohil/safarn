@@ -5,6 +5,7 @@ import { useTrip } from '@/context/TripContext';
 import { sharingService } from '@/services/sharingService';
 import { Button } from '@/components/ui/button';
 import { format, parseISO } from 'date-fns';
+import { calculateNights, calculateDays } from '@/lib/dateUtils';
 import {
   MapPin, Calendar, Users, Share2, Copy, Clock, Globe, ExternalLink
 } from 'lucide-react';
@@ -13,20 +14,33 @@ import { useToast } from '@/hooks/use-toast';
 
 export function SharedItinerary() {
   const { shareId } = useParams<{ shareId: string }>();
-  const { getTripByShareId, duplicateTrip } = useTrip();
+  const { fetchTripByShareId, duplicateTrip } = useTrip();
   const [trip, setTrip] = useState<Trip | null>(null);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
   useEffect(() => {
+    let active = true;
     setLoading(true);
-    // Architecture: In production, replace this with GET /api/share/:shareId
-    if (shareId) {
-      const found = getTripByShareId(shareId);
-      setTrip(found ?? null);
+    if (!shareId) {
+      setTrip(null);
+      setLoading(false);
+      return;
     }
-    setTimeout(() => setLoading(false), 300);
-  }, [shareId, getTripByShareId]);
+    fetchTripByShareId(shareId)
+      .then((found) => {
+        if (active) setTrip(found ?? null);
+      })
+      .catch(() => {
+        if (active) setTrip(null);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [shareId, fetchTripByShareId]);
 
   const handleCopy = async () => {
     if (!shareId) return;
@@ -76,8 +90,8 @@ export function SharedItinerary() {
   }
 
   const days = trip.days ?? [];
-  const totalDays = days.length;
-  const nights = Math.max(0, totalDays - 1);
+  const totalDays = calculateDays(trip.startDate, trip.endDate) || days.length;
+  const nights = calculateNights(trip.startDate, trip.endDate);
 
   return (
     <div className="min-h-screen bg-background">

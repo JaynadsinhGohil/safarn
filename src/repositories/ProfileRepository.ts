@@ -3,6 +3,7 @@ import type { Database } from '../types/supabase';
 
 type ProfileRow = Database['public']['Tables']['profiles']['Row'];
 type ProfileUpdate = Database['public']['Tables']['profiles']['Update'];
+type ProfileInsert = Database['public']['Tables']['profiles']['Insert'];
 
 export class ProfileRepository {
   /**
@@ -16,6 +17,27 @@ export class ProfileRepository {
       .single();
 
     if (error && error.code !== 'PGRST116') throw error; // PGRST116 is no rows returned
+    return data;
+  }
+
+  /**
+   * Idempotently creates or returns the user profile.
+   */
+  static async createProfile(profile: ProfileInsert): Promise<ProfileRow> {
+    // Check if it already exists
+    const existing = await this.getCurrentProfile(profile.id);
+    if (existing) {
+      return existing;
+    }
+
+    // If not, create it
+    const { data, error } = await supabase
+      .from('profiles')
+      .insert(profile)
+      .select()
+      .single();
+
+    if (error) throw error;
     return data;
   }
 

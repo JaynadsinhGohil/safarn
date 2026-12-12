@@ -78,7 +78,7 @@ export function ActivityDetail() {
     if (!displayTripId || !selectedDayId) return;
 
     const newActivity: Activity = {
-      id: `act-${Date.now()}`,
+      id: crypto.randomUUID(),
       dayId: selectedDayId,
       title: activity.name,
       description: activity.description,

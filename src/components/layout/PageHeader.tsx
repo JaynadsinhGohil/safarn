@@ -17,11 +17,11 @@ export function PageHeader({ title, description, action, className }: PageHeader
   return (
     <div className={cn("flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8", className)}>
       <div className="space-y-2">
-        <h1 className="text-3xl md:text-headline-lg font-heading font-bold text-foreground">
+        <h1 className="text-3xl md:text-4xl font-heading font-bold text-foreground">
           {title}
         </h1>
         {description && (
-          <p className="text-body-md text-muted-foreground max-w-2xl">
+          <p className="text-base text-muted-foreground max-w-2xl">
             {description}
           </p>
         )}

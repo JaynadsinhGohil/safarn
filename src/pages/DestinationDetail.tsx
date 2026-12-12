@@ -83,13 +83,13 @@ export function DestinationDetail() {
     if (!trip) return;
 
     addCity({
-      id: `stop-${Date.now()}`,
+      id: crypto.randomUUID(),
       tripId: targetTripId,
       destinationId: destination.id,
       name: destination.name,
       nights: destination.suggestedDays - 1,
       order: trip.cities.length,
-    });
+    }, targetTripId);
 
     toast({ title: `${destination.name} added!`, description: `Added to ${trip.name}.` });
     setAddingToTrip(false);

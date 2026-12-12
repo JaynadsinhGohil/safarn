@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, LogOut, Heart, User } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -12,6 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { CurrencyToggle } from '@/components/features/budget/CurrencyToggle';
+import { CompassEmblem } from '@/components/shared/MotionPrimitives';
 import { useSettings } from '@/context/SettingsContext';
 import { useAuth } from '@/context/AuthContext';
 import { cn } from '@/lib/utils';
@@ -25,7 +27,7 @@ export function TopNavbar() {
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 10);
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
@@ -46,19 +48,21 @@ export function TopNavbar() {
       className={cn(
         'fixed top-0 w-full z-50 transition-all duration-300 print:hidden border-b border-transparent',
         scrolled
-          ? 'bg-background/80 backdrop-blur-xl shadow-sm border-border/40'
-          : 'bg-transparent'
+          ? 'bg-background/85 backdrop-blur-xl shadow-sm border-border/40'
+          : 'bg-background/50 backdrop-blur-md'
       )}
     >
-      <div className={cn(
-        'max-w-7xl mx-auto px-4 md:px-8 flex items-center transition-all duration-300',
-        scrolled ? 'h-16' : 'h-20'
-      )}>
+      <div
+        className={cn(
+          'max-w-7xl mx-auto px-4 md:px-8 flex items-center transition-all duration-300',
+          scrolled ? 'h-16' : 'h-20'
+        )}
+      >
         {/* Left: Logo */}
         <div className="flex-1 flex justify-start">
-          <Link to="/dashboard" className="flex items-center gap-2 group">
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-primary-foreground font-bold font-heading text-lg group-hover:scale-105 transition-transform">
-              S
+          <Link to="/dashboard" className="flex items-center gap-2.5 group">
+            <div className="w-8 h-8 rounded-xl bg-primary flex items-center justify-center text-primary-foreground shadow-sm group-hover:rotate-12 transition-transform duration-300">
+              <CompassEmblem size={18} spinSlow={false} />
             </div>
             <span className="font-heading text-xl font-bold text-primary">
               Safarn
@@ -66,25 +70,31 @@ export function TopNavbar() {
           </Link>
         </div>
 
-        {/* Center: Navigation */}
-        <nav className="hidden md:flex flex-shrink-0 items-center gap-8">
+        {/* Center: Navigation with sliding pill indicator */}
+        <nav className="hidden md:flex flex-shrink-0 items-center gap-1 p-1 rounded-full bg-surface-container/50 border border-border/30" aria-label="Main">
           {navLinks.map((link) => {
-            const isActive = location.pathname === link.path || (link.path !== '/dashboard' && location.pathname.startsWith(link.path));
+            const isActive =
+              location.pathname === link.path ||
+              (link.path !== '/dashboard' && location.pathname.startsWith(link.path));
             return (
               <Link
                 key={link.name}
                 to={link.path}
                 className={cn(
-                  'font-sans text-sm font-medium transition-colors relative py-1',
+                  'relative font-sans text-sm font-medium transition-colors px-4 py-1.5 rounded-full z-10',
                   isActive
-                    ? 'text-primary'
-                    : 'text-muted-foreground hover:text-primary'
+                    ? 'text-primary-foreground'
+                    : 'text-muted-foreground hover:text-foreground'
                 )}
               >
-                {link.name}
                 {isActive && (
-                  <span className="absolute -bottom-1.5 left-0 w-full h-0.5 bg-primary rounded-t-full" />
+                  <motion.span
+                    layoutId="top-nav-active-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-full bg-primary shadow-sm -z-10"
+                  />
                 )}
+                {link.name}
               </Link>
             );
           })}
@@ -95,7 +105,7 @@ export function TopNavbar() {
           <ThemeToggle />
           <CurrencyToggle className="hidden md:block" />
 
-          {/* Notification bell with live badge */}
+          {/* Notification bell with live pulse */}
           <Link
             to="/notifications"
             aria-label="Notifications"
@@ -103,11 +113,14 @@ export function TopNavbar() {
           >
             <Bell className="w-5 h-5" />
             {unreadCount > 0 && (
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-destructive rounded-full border border-background" />
+              <span className="absolute top-1.5 right-1.5 flex h-2.5 w-2.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-destructive opacity-75" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-destructive border border-background" />
+              </span>
             )}
           </Link>
 
-          <Button variant="default" className="hidden lg:flex" asChild>
+          <Button variant="default" className="hidden lg:flex shadow-md" asChild>
             <Link to="/trips/new">Plan New Trip</Link>
           </Button>
 
@@ -116,7 +129,7 @@ export function TopNavbar() {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
-                  className="hidden md:flex ml-2 rounded-full border-2 border-transparent hover:border-primary transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+                  className="hidden md:flex ml-1 rounded-full border-2 border-transparent hover:border-primary transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
                   aria-label="User menu"
                 >
                   <Avatar className="w-9 h-9">
@@ -151,7 +164,7 @@ export function TopNavbar() {
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <Link to="/login" className="hidden md:block ml-2">
+            <Link to="/login" className="hidden md:block ml-1">
               <Avatar className="w-9 h-9 border-2 border-transparent hover:border-primary cursor-pointer transition-colors">
                 <AvatarImage src={profile.avatar} alt={profile.name} />
                 <AvatarFallback>{profile.name.charAt(0)}</AvatarFallback>

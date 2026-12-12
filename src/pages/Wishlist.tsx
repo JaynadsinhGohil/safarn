@@ -58,53 +58,67 @@ export function Wishlist() {
 
   return (
     <PageContainer maxWidth="default" className="py-8 md:py-12 pb-32">
-      {/* Page Header */}
+      {/* Editorial Header Banner */}
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="mb-8"
+        className="relative rounded-3xl bg-surface-container-low/80 border border-border/40 p-6 md:p-8 overflow-hidden mb-8"
       >
-        <Link
-          to="/explore"
-          className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-4"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to Explore
-        </Link>
-        <div className="flex items-center gap-2 text-muted-foreground text-sm mb-2 uppercase tracking-wider font-semibold">
-          <Heart className="w-4 h-4 text-primary fill-primary" />
-          <span>Saved Items</span>
+        <div className="absolute inset-0 bg-topo-pattern opacity-40 pointer-events-none" />
+        <div className="relative z-10">
+          <Link
+            to="/explore"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-primary transition-colors mb-3"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Back to Explore
+          </Link>
+          <div className="flex items-center gap-2 text-primary text-xs font-semibold uppercase tracking-[0.18em] mb-1.5">
+            <Heart className="w-3.5 h-3.5 text-secondary fill-secondary" />
+            <span>Saved Atelier</span>
+          </div>
+          <h1 className="font-heading text-3xl md:text-4xl font-bold">Your Wishlist</h1>
+          <p className="text-muted-foreground text-sm mt-1.5">
+            {wishlist.destinations.length + wishlist.activities.length} curated destination &amp; activity pick{wishlist.destinations.length + wishlist.activities.length === 1 ? '' : 's'}
+          </p>
         </div>
-        <h1 className="font-heading text-4xl md:text-5xl font-bold">Your Wishlist</h1>
-        <p className="text-muted-foreground mt-2">
-          {wishlist.destinations.length + wishlist.activities.length} saved items
-        </p>
       </motion.div>
 
-      {/* Tab Toggle */}
-      <div className="flex gap-1 p-1 bg-muted/50 rounded-xl w-fit mb-8">
-        {([['destinations', 'Destinations', Compass], ['activities', 'Activities', Zap]] as const).map(([key, label, Icon]) => (
-          <button
-            key={key}
-            onClick={() => setTab(key)}
-            className={cn(
-              'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200',
-              tab === key
-                ? 'bg-background text-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
-            )}
-          >
-            <Icon className="w-4 h-4" />
-            {label}
-            <span className={cn(
-              'text-xs px-1.5 py-0.5 rounded-full font-semibold',
-              tab === key ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'
-            )}>
-              {key === 'destinations' ? savedDestinations.length : savedActivities.length}
-            </span>
-          </button>
-        ))}
+      {/* Animated Tab Toggle */}
+      <div className="flex gap-1.5 p-1.5 bg-surface/80 border border-border/40 rounded-full w-fit mb-8">
+        {([['destinations', 'Destinations', Compass], ['activities', 'Activities', Zap]] as const).map(([key, label, Icon]) => {
+          const active = tab === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setTab(key)}
+              className={cn(
+                'relative flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition-colors z-10',
+                active ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              {active && (
+                <motion.span
+                  layoutId="wishlist-tab-pill"
+                  transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                  className="absolute inset-0 rounded-full bg-primary shadow-sm -z-10"
+                />
+              )}
+              <Icon className="w-4 h-4" />
+              {label}
+              <span
+                className={cn(
+                  'text-[11px] px-1.5 py-0.5 rounded-full font-semibold tabular-nums',
+                  active ? 'bg-white/20 text-primary-foreground' : 'bg-surface-container text-muted-foreground'
+                )}
+              >
+                {key === 'destinations' ? savedDestinations.length : savedActivities.length}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       <AnimatePresence mode="wait">
@@ -264,7 +278,7 @@ export function Wishlist() {
                       <button
                         onClick={(e) => { e.stopPropagation(); toggleActivityWishlist(act.id); }}
                         aria-label={`Remove ${act.name} from wishlist`}
-                        className="opacity-0 group-hover:opacity-100 w-8 h-8 rounded-full hover:bg-destructive/10 flex items-center justify-center transition-all shrink-0"
+                        className="opacity-100 md:opacity-0 md:group-hover:opacity-100 w-8 h-8 rounded-full hover:bg-destructive/10 flex items-center justify-center transition-all shrink-0"
                       >
                         <Trash2 className="w-4 h-4 text-destructive" />
                       </button>

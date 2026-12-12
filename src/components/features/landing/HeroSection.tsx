@@ -1,69 +1,127 @@
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { ArrowRight, Globe } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { Button } from '@/components/ui/button';
+import { ImageStreamHero } from '@/components/ui/image-stream-hero';
+import { AnimatedCounter, ATELIER_EASE, CompassEmblem } from '@/components/shared/MotionPrimitives';
+import { TRAVEL_HORIZON_IMAGES } from './SpatialTravelShowcases';
 
 export function HeroSection() {
   return (
-    <section className="relative w-full min-h-[90vh] flex items-center justify-center overflow-hidden bg-background">
-      {/* Background Image with Overlay */}
-      <div className="absolute inset-0 z-0">
-        <img 
-          src="https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?q=80&w=2070&auto=format&fit=crop" 
-          alt="Premium travel destination" 
-          className="w-full h-full object-cover object-center"
+    <section className="relative w-full bg-background">
+      <ImageStreamHero
+        images={TRAVEL_HORIZON_IMAGES}
+        cards={9}
+        speed={20}
+        axis={48}
+        className="min-h-[760px] md:min-h-[660px] md:h-[calc(100vh-5rem)] md:max-h-[820px] w-full bg-background border-b border-border/30"
+      >
+        {/* Subtle topographic pattern + center radial veil so center text stays crisp */}
+        <div className="absolute inset-0 bg-topo-pattern opacity-45 pointer-events-none" aria-hidden="true" />
+        <div
+          className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_center,hsl(var(--background))_0%,hsl(var(--background)/0.95)_26%,hsl(var(--background)/0.65)_48%,transparent_76%)]"
+          aria-hidden="true"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-background/30 via-background/60 to-background dark:from-background/60 dark:via-background/80 dark:to-background"></div>
-      </div>
 
-      <div className="relative z-10 max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop w-full text-center flex flex-col items-center">
-        
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface/50 backdrop-blur-md border border-border/30 mb-8"
-        >
-          <Globe className="w-4 h-4 text-primary" />
-          <span className="text-xs font-medium uppercase tracking-wider text-foreground">The New Standard in Travel</span>
-        </motion.div>
+        <div className="relative z-10 max-w-7xl mx-auto px-4 md:px-8 h-full flex flex-col items-center justify-between gap-28 md:gap-8 py-10 md:py-14 text-center">
+          {/* Top Editorial Headline Lockup */}
+          <div className="max-w-4xl flex flex-col items-center">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, ease: ATELIER_EASE }}
+              className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-background/85 backdrop-blur-md border border-border/50 shadow-sm mb-6"
+            >
+              <CompassEmblem size={18} className="text-primary" />
+              <span className="text-xs font-semibold uppercase tracking-[0.18em] text-foreground">
+                Atelier Travel Planning
+              </span>
+              <span className="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse" />
+            </motion.div>
 
-        <motion.h1 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.1 }}
-          className="text-5xl md:text-7xl font-heading font-bold text-foreground max-w-4xl leading-tight mb-6"
-        >
-          Curate Your Next <span className="text-primary italic">Masterpiece</span> Journey.
-        </motion.h1>
+            <motion.h1
+              initial={{ opacity: 0, y: 22 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.08, ease: ATELIER_EASE }}
+              className="text-4xl sm:text-5xl md:text-6xl xl:text-7xl font-heading font-bold text-foreground leading-[1.08] tracking-tight text-balance"
+            >
+              Curate Your Next{' '}
+              <span className="relative inline-block text-primary italic font-semibold">
+                Masterpiece
+                <motion.svg
+                  viewBox="0 0 280 18"
+                  fill="none"
+                  className="absolute -bottom-2 left-0 w-full h-3.5 text-secondary/75 pointer-events-none"
+                  aria-hidden="true"
+                >
+                  <motion.path
+                    d="M3 13C64 4 190 2 277 11"
+                    stroke="currentColor"
+                    strokeWidth="3.2"
+                    strokeLinecap="round"
+                    initial={{ pathLength: 0, opacity: 0 }}
+                    animate={{ pathLength: 1, opacity: 1 }}
+                    transition={{ duration: 0.9, delay: 0.5, ease: ATELIER_EASE }}
+                  />
+                </motion.svg>
+              </span>{' '}
+              Journey.
+            </motion.h1>
+          </div>
 
-        <motion.p 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.2 }}
-          className="text-lg md:text-xl text-foreground/80 max-w-2xl mb-10 font-sans"
-        >
-          Safarn brings intelligence, elegance, and precision to your travel planning. Design perfect itineraries in minutes, not months.
-        </motion.p>
+          {/* Bottom Dual CTAs & Metrics Pill */}
+          <div className="max-w-2xl flex flex-col items-center space-y-6">
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, delay: 0.18, ease: ATELIER_EASE }}
+              className="flex flex-col sm:flex-row gap-3.5 w-full sm:w-auto justify-center"
+            >
+              <Button size="lg" className="h-12 sm:h-14 px-8 text-base rounded-full shadow-xl group" asChild>
+                <Link to="/onboarding">
+                  Plan Your Trip
+                  <ArrowRight className="ml-2 w-5 h-5 transition-transform duration-300 group-hover:translate-x-1" />
+                </Link>
+              </Button>
+              <Button size="lg" variant="glass" className="h-12 sm:h-14 px-8 text-base rounded-full border-border/60" asChild>
+                <a href="#featured-itineraries">Explore Destinations</a>
+              </Button>
+            </motion.div>
 
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.3 }}
-          className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto"
-        >
-          <Button size="lg" className="h-14 px-8 text-base rounded-full shadow-xl" asChild>
-            <Link to="/onboarding">
-              Plan Your Trip <ArrowRight className="ml-2 w-5 h-5" />
-            </Link>
-          </Button>
-          <Button size="lg" variant="glass" className="h-14 px-8 text-base rounded-full" asChild>
-            <a href="#featured-itineraries">
-              Explore Destinations
-            </a>
-          </Button>
-        </motion.div>
-      </div>
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.32, ease: ATELIER_EASE }}
+              className="grid grid-cols-3 gap-5 sm:gap-8 px-6 py-3 rounded-full bg-background/85 backdrop-blur-md border border-border/40 shadow-sm"
+            >
+              <div className="text-center">
+                <p className="font-heading text-lg sm:text-xl font-bold text-foreground">
+                  <AnimatedCounter value={12400} suffix="+" />
+                </p>
+                <p className="text-[10px] sm:text-[11px] text-muted-foreground tracking-wider uppercase">
+                  Routes
+                </p>
+              </div>
+              <div className="text-center border-x border-border/50 px-4 sm:px-6">
+                <p className="font-heading text-lg sm:text-xl font-bold text-foreground">
+                  <AnimatedCounter value={48} />
+                </p>
+                <p className="text-[10px] sm:text-[11px] text-muted-foreground tracking-wider uppercase">
+                  Regions
+                </p>
+              </div>
+              <div className="text-center">
+                <p className="font-heading text-lg sm:text-xl font-bold text-foreground">
+                  4.9<span className="text-secondary">★</span>
+                </p>
+                <p className="text-[10px] sm:text-[11px] text-muted-foreground tracking-wider uppercase">
+                  Rating
+                </p>
+              </div>
+            </motion.div>
+          </div>
+        </div>
+      </ImageStreamHero>
     </section>
   );
 }

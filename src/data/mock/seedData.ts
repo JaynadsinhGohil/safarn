@@ -7,9 +7,9 @@ export const SEED_DESTINATIONS: Destination[] = [
   { id: 'dest-1', name: 'Goa', state: 'Goa', country: 'India', image: 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?q=80&w=800&auto=format&fit=crop' },
   { id: 'dest-2', name: 'Jaipur', state: 'Rajasthan', country: 'India', image: 'https://images.unsplash.com/photo-1477587458883-47145ed94245?q=80&w=800&auto=format&fit=crop' },
   { id: 'dest-3', name: 'Kerala', state: 'Kerala', country: 'India', image: 'https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?q=80&w=800&auto=format&fit=crop' },
-  { id: 'dest-4', name: 'Manali', state: 'Himachal Pradesh', country: 'India', image: 'https://images.unsplash.com/photo-1626621341517-bbf3e9990a23?q=80&w=800&auto=format&fit=crop' },
+  { id: 'dest-4', name: 'Manali', state: 'Himachal Pradesh', country: 'India', image: 'https://images.unsplash.com/photo-1605649487212-47bdab064df7?q=80&w=800&auto=format&fit=crop' },
   { id: 'dest-5', name: 'Udaipur', state: 'Rajasthan', country: 'India', image: 'https://images.unsplash.com/photo-1615966650071-855b15f29ad1?q=80&w=800&auto=format&fit=crop' },
-  { id: 'dest-6', name: 'Kashmir', state: 'Jammu & Kashmir', country: 'India', image: 'https://images.unsplash.com/photo-1595815771614-ade9d6527620?q=80&w=800&auto=format&fit=crop' },
+  { id: 'dest-6', name: 'Kashmir', state: 'Jammu & Kashmir', country: 'India', image: 'https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?q=80&w=800&auto=format&fit=crop' },
 ];
 
 const today = new Date();

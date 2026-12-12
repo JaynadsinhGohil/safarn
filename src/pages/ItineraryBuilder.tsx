@@ -8,20 +8,29 @@ import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { SortableActivity } from '@/components/features/itinerary/SortableActivity';
 import { SortableCity } from '@/components/features/itinerary/SortableCity';
 import type { Activity, TravelMode, Trip } from '@/types';
-import { format, parseISO, differenceInDays } from 'date-fns';
+import { format, parseISO, addDays, isValid } from 'date-fns';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
-import { generateItineraryDays, analyzeDateChanges, type OrphanedActivity } from '@/lib/dateUtils';
+import {
+  generateItineraryDays,
+  analyzeDateChanges,
+  calculateNights,
+  formatNights,
+  formatDurationSummary,
+  trimCitiesToMaxNights,
+  type OrphanedActivity
+} from '@/lib/dateUtils';
 import { EXPLORE_DESTINATIONS } from '@/data/mock/destinations';
 import { EXPLORE_ACTIVITIES } from '@/data/mock/activities';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { ReconciliationModal } from '@/components/features/itinerary/ReconciliationModal';
+import { ItineraryAllocationBanner } from '@/components/features/itinerary/ItineraryAllocationBanner';
 
 export function ItineraryBuilder() {
   const { id } = useParams<{ id: string }>();
-  const { 
+  const {
     activeTrip, setActiveTrip, loading, saving, addActivity, updateActivity, reorderActivities, removeActivity,
     undo, redo, canUndo, canRedo, addCity, updateActiveTrip, reorderCities, updateTravelMode
   } = useTrip();
@@ -29,6 +38,7 @@ export function ItineraryBuilder() {
 
   const [showAddCity, setShowAddCity] = useState(false);
   const [newCityDestId, setNewCityDestId] = useState('');
+  const [newCityCustomName, setNewCityCustomName] = useState('');
   const [newCityNights, setNewCityNights] = useState(2);
   const [citySearchQuery, setCitySearchQuery] = useState('');
 
@@ -73,7 +83,7 @@ export function ItineraryBuilder() {
         reorderCities(active.id as string, over.id as string);
         return;
       }
-      
+
       const dayId = active.data.current?.dayId;
       if (dayId) {
         reorderActivities(dayId, active.id as string, over.id as string);
@@ -83,8 +93,8 @@ export function ItineraryBuilder() {
 
   const handleAddCityConfirm = () => {
     if (!activeTrip) return;
-    if (!newCityDestId) {
-      toast({ title: 'Select a destination', variant: 'destructive' });
+    if (!newCityDestId && !newCityCustomName) {
+      toast({ title: 'Select or type a destination', variant: 'destructive' });
       return;
     }
     if (newCityNights < 1) {
@@ -93,36 +103,48 @@ export function ItineraryBuilder() {
     }
 
     const dest = EXPLORE_DESTINATIONS.find(d => d.id === newCityDestId);
-    if (!dest) return;
-
-    if (activeTrip.cities.some(c => c.destinationId === dest.id)) {
+    
+    // Check if a catalog destination was selected and if it already exists
+    if (dest && activeTrip.cities.some(c => c.destinationId === dest.id)) {
       toast({ title: 'City already in itinerary', description: 'This destination has already been added.', variant: 'destructive' });
       return;
     }
 
-    const maxNightsAllowed = differenceInDays(parseISO(activeTrip.endDate), parseISO(activeTrip.startDate));
-    const currentAllocated = activeTrip.cities.reduce((sum, c) => sum + c.nights, 0);
-    
-    if (currentAllocated + newCityNights > maxNightsAllowed) {
-      toast({ 
-        title: 'Not enough days in trip', 
-        description: `Your trip is ${maxNightsAllowed} nights. You have ${Math.max(0, maxNightsAllowed - currentAllocated)} nights remaining to allocate.`, 
-        variant: 'destructive' 
-      });
+    const nameToUse = dest ? dest.name : newCityCustomName;
+
+    // Check if a custom destination with same name exists
+    if (!dest && activeTrip.cities.some(c => c.name.toLowerCase() === nameToUse.toLowerCase())) {
+      toast({ title: 'City already in itinerary', description: 'This destination has already been added.', variant: 'destructive' });
       return;
     }
 
+    const totalTripNights = calculateNights(activeTrip.startDate, activeTrip.endDate);
+    const currentAllocated = activeTrip.cities.reduce((sum, c) => sum + Math.max(0, c.nights), 0);
+    const newAllocated = currentAllocated + newCityNights;
+    const willExtend = newAllocated > totalTripNights;
+    const newEndDate = willExtend
+      ? format(addDays(parseISO(activeTrip.startDate), newAllocated), 'yyyy-MM-dd')
+      : activeTrip.endDate;
+
     addCity({
-      id: `stop-${dest.id}-${Date.now()}`,
+      id: crypto.randomUUID(),
       tripId: activeTrip.id,
-      destinationId: dest.id,
-      name: dest.name,
+      destinationId: dest ? dest.id : '',
+      name: nameToUse,
       nights: newCityNights,
       order: activeTrip.cities.length
     });
 
+    if (willExtend) {
+      toast({
+        title: `Added ${nameToUse}`,
+        description: `Trip extended to ${format(parseISO(newEndDate), 'MMM d, yyyy')} (${formatDurationSummary(activeTrip.startDate, newEndDate).label}).`,
+      });
+    }
+
     setShowAddCity(false);
     setNewCityDestId('');
+    setNewCityCustomName('');
     setNewCityNights(2);
     setCitySearchQuery('');
   };
@@ -140,7 +162,7 @@ export function ItineraryBuilder() {
       // Simulate the new days so the modal can show available target days
       const proposedDays = generateItineraryDays(activeTrip.id, proposedStartDate, proposedEndDate, proposedCities, activeTrip.days);
       const proposedTrip = { ...activeTrip, ...pendingUpdate, days: proposedDays };
-      
+
       setReconciliationState({
         open: true,
         pendingUpdate,
@@ -157,24 +179,29 @@ export function ItineraryBuilder() {
     if (!activeTrip) return;
     const city = activeTrip.cities.find(c => c.id === cityId);
     if (!city) return;
-    
-    const newNights = city.nights + delta;
-    if (newNights < 1) return;
 
-    const maxNightsAllowed = differenceInDays(parseISO(activeTrip.endDate), parseISO(activeTrip.startDate));
-    const currentAllocated = activeTrip.cities.reduce((sum, c) => sum + (c.id === cityId ? newNights : c.nights), 0);
-    
-    if (currentAllocated > maxNightsAllowed) {
-      toast({ 
-        title: 'Not enough days in trip', 
-        description: 'Reduce nights elsewhere or extend trip dates.', 
-        variant: 'destructive' 
-      });
+    const minNights = calculateNights(activeTrip.startDate, activeTrip.endDate) === 0 ? 0 : 1;
+    const newNights = city.nights + delta;
+    if (newNights < minNights) return;
+
+    const totalTripNights = calculateNights(activeTrip.startDate, activeTrip.endDate);
+    const newCities = activeTrip.cities.map(c => c.id === cityId ? { ...c, nights: newNights } : c);
+    const newAllocated = newCities.reduce((sum, c) => sum + Math.max(0, c.nights), 0);
+
+    if (delta > 0 && newAllocated > totalTripNights) {
+      const extendedEndDate = format(addDays(parseISO(activeTrip.startDate), newAllocated), 'yyyy-MM-dd');
+      processTripUpdate({ cities: newCities, endDate: extendedEndDate });
       return;
     }
 
-    const newCities = activeTrip.cities.map(c => c.id === cityId ? { ...c, nights: newNights } : c);
     processTripUpdate({ cities: newCities });
+  };
+
+  const handleTrimEndDateToAllocated = () => {
+    if (!activeTrip) return;
+    const allocatedNights = activeTrip.cities.reduce((sum, c) => sum + Math.max(0, c.nights), 0);
+    const newEndDate = format(addDays(parseISO(activeTrip.startDate), allocatedNights), 'yyyy-MM-dd');
+    processTripUpdate({ endDate: newEndDate });
   };
 
   const handleDeleteCity = (cityId: string) => {
@@ -203,7 +230,7 @@ export function ItineraryBuilder() {
       if (!act) return;
 
       addActivity(addActivityDayId, {
-        id: `act-${Date.now()}`,
+        id: crypto.randomUUID(),
         dayId: addActivityDayId,
         title: act.name,
         description: act.description,
@@ -218,7 +245,7 @@ export function ItineraryBuilder() {
         return;
       }
       addActivity(addActivityDayId, {
-        id: `act-${Date.now()}`,
+        id: crypto.randomUUID(),
         dayId: addActivityDayId,
         title: customAct.title,
         description: customAct.desc,
@@ -249,14 +276,14 @@ export function ItineraryBuilder() {
       toast({ title: 'Enter activity name', variant: 'destructive' });
       return;
     }
-    
+
     updateActivity(editActivityState.dayId, editActivityState.activity.id, {
       title: editCustomAct.title,
       description: editCustomAct.desc,
       time: editCustomAct.time,
       estimatedCost: Number(editCustomAct.cost) || 0,
     });
-    
+
     setEditActivityState(null);
   };
 
@@ -273,11 +300,34 @@ export function ItineraryBuilder() {
 
   const handleEditTripSave = () => {
     if (!activeTrip) return;
+    if (!editTripData.name.trim()) {
+      toast({ title: 'Trip name is required', variant: 'destructive' });
+      return;
+    }
+    const start = parseISO(editTripData.startDate);
+    const end = parseISO(editTripData.endDate);
+    if (!isValid(start) || !isValid(end) || end < start) {
+      toast({
+        title: 'Invalid dates',
+        description: 'End date must be on or after start date.',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    const newTotalNights = calculateNights(editTripData.startDate, editTripData.endDate);
+    const currentAllocated = activeTrip.cities.reduce((sum, c) => sum + Math.max(0, c.nights), 0);
+    const proposedCities =
+      newTotalNights < currentAllocated
+        ? trimCitiesToMaxNights(activeTrip.cities, newTotalNights)
+        : undefined;
+
     processTripUpdate({
-      name: editTripData.name,
+      name: editTripData.name.trim(),
       startDate: editTripData.startDate,
       endDate: editTripData.endDate,
-      travelers: editTripData.travelers
+      travelers: Math.max(1, editTripData.travelers),
+      ...(proposedCities ? { cities: proposedCities } : {}),
     });
   };
 
@@ -318,30 +368,37 @@ export function ItineraryBuilder() {
   }
 
   // Filter available destinations
-  const filteredDestinations = EXPLORE_DESTINATIONS.filter(d => 
-    d.name.toLowerCase().includes(citySearchQuery.toLowerCase()) || 
+  const filteredDestinations = EXPLORE_DESTINATIONS.filter(d =>
+    d.name.toLowerCase().includes(citySearchQuery.toLowerCase()) ||
     d.state.toLowerCase().includes(citySearchQuery.toLowerCase())
   );
 
   // Filter available activities for the current city
   const activeDay = activeTrip.days.find(d => d.id === addActivityDayId);
   const activeCityDestId = activeTrip.cities.find(c => c.id === activeDay?.cityId)?.destinationId;
-  const filteredActivities = EXPLORE_ACTIVITIES.filter(a => 
+  const filteredActivities = EXPLORE_ACTIVITIES.filter(a =>
     (!activeCityDestId || a.destinationId === activeCityDestId) &&
     a.name.toLowerCase().includes(actSearchQuery.toLowerCase())
   );
 
+  const totalTripNights = calculateNights(activeTrip.startDate, activeTrip.endDate);
+  const allocatedNights = activeTrip.cities.reduce((sum, c) => sum + Math.max(0, c.nights), 0);
+  const unallocatedNights = Math.max(0, totalTripNights - allocatedNights);
+  const overAllocatedNights = Math.max(0, allocatedNights - totalTripNights);
+  const durationSummary = formatDurationSummary(activeTrip.startDate, activeTrip.endDate);
+  const unallocatedDays = activeTrip.days.filter(d => !d.cityId);
+
   return (
     <div className="flex flex-col h-full bg-background relative">
       {/* Builder Toolbar */}
-      <div className="sticky top-0 z-40 bg-background/90 backdrop-blur-md border-b border-border/40 px-4 py-3 flex items-center justify-between">
+      <div className="sticky top-0 z-40 bg-background/90 backdrop-blur-md border-b border-border/40 px-4 py-3 flex items-center justify-between gap-4">
         <div>
           <h2 className="font-heading font-semibold text-lg flex items-center gap-2 group cursor-pointer" onClick={openEditTrip}>
             {activeTrip.name}
             <Edit2 className="w-3 h-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
           </h2>
           <p className="text-xs text-muted-foreground">
-            {format(parseISO(activeTrip.startDate), 'MMM d')} – {format(parseISO(activeTrip.endDate), 'MMM d, yyyy')} • {activeTrip.cities.length} Stops • {activeTrip.travelers} Travelers
+            {format(parseISO(activeTrip.startDate), 'MMM d')} – {format(parseISO(activeTrip.endDate), 'MMM d, yyyy')} • {durationSummary.label} • {activeTrip.cities.length} Stop{activeTrip.cities.length !== 1 ? 's' : ''} • {activeTrip.travelers} Traveler{activeTrip.travelers !== 1 ? 's' : ''}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -356,27 +413,31 @@ export function ItineraryBuilder() {
 
       <div className="flex-1 overflow-y-auto p-4 md:p-8">
         <div className="max-w-4xl mx-auto space-y-12 pb-24 lg:pl-8">
-          
+
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
             <SortableContext items={activeTrip.cities.map(c => c.id)} strategy={verticalListSortingStrategy}>
               {/* Timeline of cities and travel */}
               {activeTrip.cities.map((city, index) => {
                 const nextCity = activeTrip.cities[index + 1];
-                const segment = nextCity 
+                const segment = nextCity
                   ? activeTrip.travelSegments.find(s => s.fromCityId === city.id && s.toCityId === nextCity.id)
                   : null;
 
                 return (
                   <SortableCity key={city.id} city={city}>
-                    <div className="space-y-8 bg-background relative rounded-xl transition-colors">
+                    <div id={`city-stop-${city.id}`} className="space-y-8 bg-background relative rounded-xl transition-colors scroll-mt-24">
                       {/* City Header */}
                       <div className="flex flex-wrap items-end justify-between border-b border-border/40 pb-4 ml-8 lg:ml-0 gap-4">
                         <div>
                           <h3 className="text-2xl font-heading font-bold text-primary">{city.name}</h3>
                           <div className="flex items-center gap-3 mt-1">
-                            <span className="text-sm text-muted-foreground">{city.nights} Nights</span>
+                            <span className="text-sm text-muted-foreground">{formatNights(city.nights)}</span>
                             <div className="flex items-center bg-surface-container-low rounded-md border border-border/50">
-                              <button className="px-2 py-0.5 text-xs hover:bg-surface-container transition-colors" onClick={() => handleUpdateNights(city.id, -1)}>-</button>
+                              <button
+                                className="px-2 py-0.5 text-xs hover:bg-surface-container transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                                disabled={city.nights <= (totalTripNights === 0 ? 0 : 1)}
+                                onClick={() => handleUpdateNights(city.id, -1)}
+                              >-</button>
                               <span className="px-2 text-xs font-medium border-x border-border/50">{city.nights}</span>
                               <button className="px-2 py-0.5 text-xs hover:bg-surface-container transition-colors" onClick={() => handleUpdateNights(city.id, 1)}>+</button>
                             </div>
@@ -395,12 +456,26 @@ export function ItineraryBuilder() {
 
                       {/* Days in City */}
                       <div className="space-y-6 ml-8 lg:ml-0">
-                        {activeTrip.days.filter(d => d.cityId === city.id).map(day => (
+                        {activeTrip.days.filter(d => d.cityId === city.id).map((day, dayIdx, cityDays) => {
+                          const isDepartureDay =
+                            index === activeTrip.cities.length - 1 &&
+                            dayIdx === cityDays.length - 1 &&
+                            totalTripNights > 0 &&
+                            allocatedNights === totalTripNights &&
+                            cityDays.length === city.nights + 1;
+                          return (
                           <div key={day.id} className="border border-border/50 rounded-xl bg-surface/50 overflow-hidden shadow-sm">
                             <div className="bg-surface-container-low px-4 py-3 flex flex-wrap items-center justify-between border-b border-border/50 gap-2">
-                              <h4 className="font-semibold text-sm">Day {day.dayNumber}: {format(parseISO(day.date), 'MMM d, yyyy')}</h4>
+                              <div className="flex items-center gap-2">
+                                <h4 className="font-semibold text-sm">Day {day.dayNumber}: {format(parseISO(day.date), 'MMM d, yyyy')}</h4>
+                                {isDepartureDay && (
+                                  <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                                    Departure Day
+                                  </span>
+                                )}
+                              </div>
                               <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setAddActivityDayId(day.id)}>
-                                <Plus className="w-3 h-3 mr-1"/> Activity
+                                <Plus className="w-3 h-3 mr-1" /> Activity
                               </Button>
                             </div>
                             <div className="p-4">
@@ -414,25 +489,26 @@ export function ItineraryBuilder() {
                                   </div>
                                 ) : (
                                   day.activities.map(activity => (
-                                    <SortableActivity 
-                                      key={activity.id} 
-                                      activity={activity} 
-                                      onEdit={() => openEditActivity(day.id, activity)} 
-                                      onDelete={(id) => removeActivity(day.id, id)} 
+                                    <SortableActivity
+                                      key={activity.id}
+                                      activity={activity}
+                                      onEdit={() => openEditActivity(day.id, activity)}
+                                      onDelete={(id) => removeActivity(day.id, id)}
                                     />
                                   ))
                                 )}
                               </SortableContext>
                             </div>
                           </div>
-                        ))}
+                          );
+                        })}
                       </div>
 
                       {/* Travel Segment */}
                       {segment && nextCity && (
                         <div className="relative flex items-center justify-center py-6 ml-8 lg:ml-0">
                           <div className="absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-px bg-border/60 border-dashed" />
-                          
+
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <div className="relative z-10 bg-background border border-border/60 rounded-full px-4 py-2 flex items-center gap-3 shadow-sm hover:border-primary/50 hover:bg-surface-container-low cursor-pointer transition-colors group">
@@ -468,12 +544,28 @@ export function ItineraryBuilder() {
             </SortableContext>
           </DndContext>
 
+          {activeTrip.cities.length > 0 && (
+            <ItineraryAllocationBanner
+              startDate={activeTrip.startDate}
+              totalTripNights={totalTripNights}
+              allocatedNights={allocatedNights}
+              unallocatedNights={unallocatedNights}
+              overAllocatedNights={overAllocatedNights}
+              unallocatedDays={unallocatedDays}
+              lastCity={activeTrip.cities[activeTrip.cities.length - 1]}
+              onTrimOrExtendEndDate={handleTrimEndDateToAllocated}
+              onAddCity={() => setShowAddCity(true)}
+              onExtendCityNight={(cityId) => handleUpdateNights(cityId, 1)}
+              onAddActivity={(dayId) => setAddActivityDayId(dayId)}
+            />
+          )}
+
           {activeTrip.cities.length === 0 && (
-             <div className="text-center py-20">
-               <h3 className="text-lg font-medium mb-2">Your itinerary is empty</h3>
-               <p className="text-muted-foreground mb-6">Start by adding your first destination city.</p>
-               <Button size="lg" onClick={() => setShowAddCity(true)}><Plus className="w-4 h-4 mr-2" /> Add First City</Button>
-             </div>
+            <div className="text-center py-20">
+              <h3 className="text-lg font-medium mb-2">Your itinerary is empty</h3>
+              <p className="text-muted-foreground mb-6">Start by adding your first destination city.</p>
+              <Button size="lg" onClick={() => setShowAddCity(true)}><Plus className="w-4 h-4 mr-2" /> Add First City</Button>
+            </div>
           )}
         </div>
       </div>
@@ -487,23 +579,30 @@ export function ItineraryBuilder() {
           <div className="p-6 space-y-6">
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <Input 
-                placeholder="Search cities..." 
-                className="pl-9" 
-                value={citySearchQuery} 
-                onChange={(e) => setCitySearchQuery(e.target.value)} 
+              <Input
+                placeholder="Search cities..."
+                className="pl-9"
+                value={citySearchQuery}
+                onChange={(e) => {
+                  setCitySearchQuery(e.target.value);
+                  setNewCityDestId('');
+                  setNewCityCustomName('');
+                }}
               />
             </div>
-            
+
             <div className="max-h-[300px] overflow-y-auto space-y-2 pr-2">
               {filteredDestinations.map(dest => (
-                <div 
-                  key={dest.id} 
+                <div
+                  key={dest.id}
                   className={cn(
                     "flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-colors",
                     newCityDestId === dest.id ? "border-primary bg-primary/5" : "border-border/40 hover:border-primary/40"
                   )}
-                  onClick={() => setNewCityDestId(dest.id)}
+                  onClick={() => {
+                    setNewCityDestId(dest.id);
+                    setNewCityCustomName('');
+                  }}
                 >
                   <img src={dest.image} alt={dest.name} className="w-12 h-12 rounded-lg object-cover" />
                   <div className="flex-1">
@@ -513,12 +612,40 @@ export function ItineraryBuilder() {
                   {newCityDestId === dest.id && <Check className="w-4 h-4 text-primary" />}
                 </div>
               ))}
-              {filteredDestinations.length === 0 && <p className="text-sm text-center text-muted-foreground py-4">No destinations found.</p>}
+              
+              {citySearchQuery.trim().length > 0 && !filteredDestinations.some(d => d.name.toLowerCase() === citySearchQuery.trim().toLowerCase()) && (
+                <div
+                  className={cn(
+                    "flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-colors",
+                    newCityCustomName === citySearchQuery.trim() ? "border-primary bg-primary/5" : "border-border/40 hover:border-primary/40"
+                  )}
+                  onClick={() => {
+                    setNewCityDestId('');
+                    setNewCityCustomName(citySearchQuery.trim());
+                  }}
+                >
+                  <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
+                    <span className="text-primary font-bold text-lg">{citySearchQuery.trim().charAt(0).toUpperCase()}</span>
+                  </div>
+                  <div className="flex-1">
+                    <p className="font-semibold text-sm">Add "{citySearchQuery.trim()}"</p>
+                    <p className="text-xs text-muted-foreground">Create custom destination</p>
+                  </div>
+                  {newCityCustomName === citySearchQuery.trim() && <Check className="w-4 h-4 text-primary" />}
+                </div>
+              )}
+
+              {filteredDestinations.length === 0 && citySearchQuery.trim().length === 0 && <p className="text-sm text-center text-muted-foreground py-4">Type to search destinations.</p>}
             </div>
 
             <div className="space-y-2">
               <label className="text-sm font-medium">How many nights?</label>
-              <Input type="number" min={1} value={newCityNights} onChange={e => setNewCityNights(parseInt(e.target.value) || 1)} />
+              <Input type="number" min={1} value={newCityNights} onChange={e => setNewCityNights(Math.max(1, parseInt(e.target.value) || 1))} />
+              <p className="text-xs text-muted-foreground">
+                {allocatedNights + newCityNights > totalTripNights
+                  ? `Adding ${formatNights(newCityNights)} will extend your trip end date to ${format(addDays(parseISO(activeTrip.startDate), allocatedNights + newCityNights), 'MMM d, yyyy')}.`
+                  : `Fits within your ${formatNights(totalTripNights)} trip (${formatNights(totalTripNights - allocatedNights)} currently unallocated).`}
+              </p>
             </div>
           </div>
           <DialogFooter className="px-6 py-4 border-t border-border/40 bg-surface/50">
@@ -537,15 +664,15 @@ export function ItineraryBuilder() {
               For Day {activeDay?.dayNumber} — {activeDay && format(parseISO(activeDay.date), 'MMM d')}
             </p>
           </DialogHeader>
-          
+
           <div className="flex border-b border-border/40">
-            <button 
+            <button
               className={cn("flex-1 py-3 text-sm font-medium border-b-2 transition-colors", activityMode === 'catalog' ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground")}
               onClick={() => setActivityMode('catalog')}
             >
               Browse Catalog
             </button>
-            <button 
+            <button
               className={cn("flex-1 py-3 text-sm font-medium border-b-2 transition-colors", activityMode === 'custom' ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground")}
               onClick={() => setActivityMode('custom')}
             >
@@ -562,8 +689,8 @@ export function ItineraryBuilder() {
                 </div>
                 <div className="space-y-2">
                   {filteredActivities.map(act => (
-                    <div 
-                      key={act.id} 
+                    <div
+                      key={act.id}
                       className={cn(
                         "flex gap-3 p-3 rounded-xl border cursor-pointer transition-colors",
                         selectedActId === act.id ? "border-primary bg-primary/5" : "border-border/40 hover:border-primary/40"
@@ -573,7 +700,7 @@ export function ItineraryBuilder() {
                       <img src={act.image} alt={act.name} className="w-16 h-16 rounded-lg object-cover shrink-0" />
                       <div className="flex-1 min-w-0">
                         <p className="font-semibold text-sm truncate">{act.name}</p>
-                        <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1"><Clock className="w-3 h-3"/> {act.duration}</p>
+                        <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1"><Clock className="w-3 h-3" /> {act.duration}</p>
                         <p className="text-xs font-medium text-primary mt-1">₹{act.price}</p>
                       </div>
                       <div className="flex items-center">
@@ -588,21 +715,21 @@ export function ItineraryBuilder() {
               <div className="space-y-4">
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Activity Name</label>
-                  <Input value={customAct.title} onChange={e => setCustomAct({...customAct, title: e.target.value})} placeholder="E.g., Dinner at Local Restaurant" />
+                  <Input value={customAct.title} onChange={e => setCustomAct({ ...customAct, title: e.target.value })} placeholder="E.g., Dinner at Local Restaurant" />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <label className="text-sm font-medium">Time</label>
-                    <Input value={customAct.time} onChange={e => setCustomAct({...customAct, time: e.target.value})} placeholder="E.g., 7:00 PM" />
+                    <Input value={customAct.time} onChange={e => setCustomAct({ ...customAct, time: e.target.value })} placeholder="E.g., 7:00 PM" />
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-medium">Estimated Cost</label>
-                    <Input type="number" value={customAct.cost} onChange={e => setCustomAct({...customAct, cost: e.target.value})} placeholder="0" />
+                    <Input type="number" value={customAct.cost} onChange={e => setCustomAct({ ...customAct, cost: e.target.value })} placeholder="0" />
                   </div>
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Description</label>
-                  <Input value={customAct.desc} onChange={e => setCustomAct({...customAct, desc: e.target.value})} placeholder="Optional notes" />
+                  <Input value={customAct.desc} onChange={e => setCustomAct({ ...customAct, desc: e.target.value })} placeholder="Optional notes" />
                 </div>
               </div>
             )}
@@ -623,21 +750,21 @@ export function ItineraryBuilder() {
           <div className="p-6 space-y-4">
             <div className="space-y-2">
               <label className="text-sm font-medium">Activity Name</label>
-              <Input value={editCustomAct.title} onChange={e => setEditCustomAct({...editCustomAct, title: e.target.value})} placeholder="Activity Name" />
+              <Input value={editCustomAct.title} onChange={e => setEditCustomAct({ ...editCustomAct, title: e.target.value })} placeholder="Activity Name" />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <label className="text-sm font-medium">Time</label>
-                <Input value={editCustomAct.time} onChange={e => setEditCustomAct({...editCustomAct, time: e.target.value})} placeholder="E.g., 7:00 PM" />
+                <Input value={editCustomAct.time} onChange={e => setEditCustomAct({ ...editCustomAct, time: e.target.value })} placeholder="E.g., 7:00 PM" />
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">Cost</label>
-                <Input type="number" value={editCustomAct.cost} onChange={e => setEditCustomAct({...editCustomAct, cost: e.target.value})} placeholder="0" />
+                <Input type="number" value={editCustomAct.cost} onChange={e => setEditCustomAct({ ...editCustomAct, cost: e.target.value })} placeholder="0" />
               </div>
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">Description</label>
-              <Input value={editCustomAct.desc} onChange={e => setEditCustomAct({...editCustomAct, desc: e.target.value})} placeholder="Optional notes" />
+              <Input value={editCustomAct.desc} onChange={e => setEditCustomAct({ ...editCustomAct, desc: e.target.value })} placeholder="Optional notes" />
             </div>
           </div>
           <DialogFooter className="px-6 py-4 border-t border-border/40 bg-surface/50">
@@ -656,25 +783,25 @@ export function ItineraryBuilder() {
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <label className="text-sm font-medium">Trip Name</label>
-              <Input value={editTripData.name} onChange={e => setEditTripData({...editTripData, name: e.target.value})} />
+              <Input value={editTripData.name} onChange={e => setEditTripData({ ...editTripData, name: e.target.value })} />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <label className="text-sm font-medium">Start Date</label>
                 <Input type="date" value={editTripData.startDate} onChange={e => {
-                  setEditTripData({...editTripData, startDate: e.target.value});
+                  setEditTripData({ ...editTripData, startDate: e.target.value });
                 }} />
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">End Date</label>
                 <Input type="date" value={editTripData.endDate} onChange={e => {
-                  setEditTripData({...editTripData, endDate: e.target.value});
+                  setEditTripData({ ...editTripData, endDate: e.target.value });
                 }} />
               </div>
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">Travelers</label>
-              <Input type="number" min={1} value={editTripData.travelers} onChange={e => setEditTripData({...editTripData, travelers: parseInt(e.target.value) || 1})} />
+              <Input type="number" min={1} value={editTripData.travelers} onChange={e => setEditTripData({ ...editTripData, travelers: parseInt(e.target.value) || 1 })} />
             </div>
           </div>
           <DialogFooter>

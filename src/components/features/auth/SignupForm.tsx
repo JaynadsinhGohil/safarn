@@ -32,19 +32,28 @@ export function SignupForm() {
 
   const { register, handleSubmit, formState: { errors }, watch, setValue } = useForm<z.infer<typeof signupSchema>>({
     resolver: zodResolver(signupSchema),
+    defaultValues: {
+      name: '',
+      email: '',
+      password: '',
+      confirmPassword: '',
+      acceptTerms: undefined,
+    }
   });
 
   const onSubmit = async (values: z.infer<typeof signupSchema>) => {
     setIsLoading(true);
     try {
       await signup({ name: values.name, email: values.email, password: values.password });
+      
       toast({
         title: 'Account created!',
         description: "Welcome to Safarn. Let's start planning.",
       });
-      navigate('/onboarding');
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Something went wrong.';
+      // Redirect to dashboard instead of onboarding (as per requirement)
+      navigate('/dashboard');
+    } catch (error: any) {
+      const message = error?.message || 'Something went wrong.';
       toast({
         variant: 'destructive',
         title: 'Signup Failed',
@@ -56,6 +65,7 @@ export function SignupForm() {
   };
 
   const password = watch('password') || '';
+
   const calculateStrength = (pass: string) => {
     if (!pass) return 0;
     let score = 0;

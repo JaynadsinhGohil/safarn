@@ -11,8 +11,8 @@ import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 
 const loginSchema = z.object({
-  emailOrPhone: z.string().min(3, { message: 'Please enter your email or phone number' }),
-  password: z.string().min(6, { message: 'Password must be at least 6 characters' }),
+  email: z.string().email({ message: 'Please enter a valid email address' }),
+  password: z.string().min(1, { message: 'Password is required' }),
 });
 
 export function LoginForm() {
@@ -32,14 +32,17 @@ export function LoginForm() {
   const onSubmit = async (values: z.infer<typeof loginSchema>) => {
     setIsLoading(true);
     try {
-      await loginWithEmail(values.emailOrPhone, values.password);
+      await loginWithEmail(values.email, values.password);
       toast({
         title: 'Welcome back!',
         description: 'Successfully signed in to Safarn.',
       });
       navigate(from, { replace: true });
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Something went wrong.';
+    } catch (error: any) {
+      let message = error?.message || 'Something went wrong.';
+      if (message.includes('Invalid login credentials')) {
+        message = 'Invalid email or password.';
+      }
       toast({
         variant: 'destructive',
         title: 'Authentication Failed',
@@ -58,27 +61,28 @@ export function LoginForm() {
         </div>
         <CardTitle className="text-3xl font-heading font-bold">Welcome back</CardTitle>
         <CardDescription>Enter your details to sign in to your account</CardDescription>
-        <p className="text-xs text-muted-foreground mt-1 bg-muted/50 px-3 py-1.5 rounded-md">
-          Demo credentials: any email + <strong>password123</strong>
-        </p>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground">Email or Phone</label>
+            <label className="text-sm font-medium text-foreground">Email</label>
             <Input
               placeholder="aditi@example.com"
-              {...register('emailOrPhone')}
-              className={errors.emailOrPhone ? 'border-destructive' : ''}
+              type="email"
+              {...register('email')}
+              className={errors.email ? 'border-destructive' : ''}
               autoComplete="email"
             />
-            {errors.emailOrPhone && (
-              <p className="text-xs text-destructive">{errors.emailOrPhone.message}</p>
+            {errors.email && (
+              <p className="text-xs text-destructive">{errors.email.message}</p>
             )}
           </div>
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <label className="text-sm font-medium text-foreground">Password</label>
+              <Link to="/forgot-password" className="text-xs text-primary hover:underline">
+                Forgot password?
+              </Link>
             </div>
             <Input
               type="password"
@@ -105,13 +109,6 @@ export function LoginForm() {
             Sign up
           </Link>
         </p>
-        <button
-          type="button"
-          onClick={() => navigate('/dashboard')}
-          className="text-sm text-muted-foreground hover:text-foreground mt-2 transition-colors underline underline-offset-2"
-        >
-          Continue as guest (demo)
-        </button>
       </CardFooter>
     </Card>
   );

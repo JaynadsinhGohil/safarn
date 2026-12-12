@@ -18,15 +18,22 @@ export const mockDb = {
         const trips: Trip[] = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
         let migrated = false;
         const migratedTrips = trips.map(trip => {
-          // Ensure required fields exist
+          // Ensure required fields exist and repair legacy broken image URLs
           const safeCities = Array.isArray(trip.cities) ? trip.cities : [];
           const safeSegments = Array.isArray(trip.travelSegments) ? trip.travelSegments : [];
           const safeExpenses = Array.isArray(trip.expenses) ? trip.expenses : [];
+          let safeCover = trip.coverImage || 'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?q=80&w=800&auto=format&fit=crop';
+          if (safeCover.includes('photo-1626621341517-bbf3e9990a23')) {
+            safeCover = 'https://images.unsplash.com/photo-1605649487212-47bdab064df7?q=80&w=800&auto=format&fit=crop';
+          } else if (safeCover.includes('photo-1595815771614-ade9d6527620')) {
+            safeCover = 'https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?q=80&w=800&auto=format&fit=crop';
+          }
 
           if (!trip.days || trip.days.length === 0) {
             migrated = true;
             return {
               ...trip,
+              coverImage: safeCover,
               cities: safeCities,
               travelSegments: safeSegments,
               // Regenerate days using the actual cities array
@@ -37,6 +44,7 @@ export const mockDb = {
           }
           return {
             ...trip,
+            coverImage: safeCover,
             cities: safeCities,
             travelSegments: safeSegments,
             expenses: safeExpenses,

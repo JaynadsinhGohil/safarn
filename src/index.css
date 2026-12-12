@@ -116,4 +116,23 @@
   .glass-card {
     @apply bg-card/90 backdrop-blur-lg border border-border/30 shadow-md;
   }
+
+  /* Subtle cartographic contour lines for editorial travel backdrops */
+  .bg-topo-pattern {
+    background-image: url("data:image/svg+xml,%3Csvg width='180' height='180' viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%2300535b' stroke-opacity='0.06' stroke-width='1'%3E%3Cpath d='M90 12c24 0 54 14 66 38s-2 58-24 78-54 32-80 22S12 110 18 76 66 12 90 12z'/%3E%3Cpath d='M90 32c18 0 40 11 49 29s-1 43-18 58-40 24-59 16-30-30-25-55 35-48 53-48z'/%3E%3Cpath d='M90 54c11 0 24 7 30 18s-1 26-11 35-24 14-36 10-18-19-15-34 21-29 32-29z'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 260px 260px;
+  }
+
+  .dark .bg-topo-pattern {
+    background-image: url("data:image/svg+xml,%3Csvg width='180' height='180' viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%2382d3de' stroke-opacity='0.06' stroke-width='1'%3E%3Cpath d='M90 12c24 0 54 14 66 38s-2 58-24 78-54 32-80 22S12 110 18 76 66 12 90 12z'/%3E%3Cpath d='M90 32c18 0 40 11 49 29s-1 43-18 58-40 24-59 16-30-30-25-55 35-48 53-48z'/%3E%3Cpath d='M90 54c11 0 24 7 30 18s-1 26-11 35-24 14-36 10-18-19-15-34 21-29 32-29z'/%3E%3C/g%3E%3C/svg%3E");
+  }
+
+  .text-gradient-atelier {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary via-primary to-secondary;
+  }
+
+  .boarding-perforation {
+    background-image: radial-gradient(circle at 0 50%, hsl(var(--background)) 7px, transparent 7.5px),
+      radial-gradient(circle at 100% 50%, hsl(var(--background)) 7px, transparent 7.5px);
+  }
 }

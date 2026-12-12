@@ -1,20 +1,21 @@
-import { useState, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTrip } from '@/context/TripContext';
+import { DEFAULT_TRIP_COVER } from '@/services/tripService';
 import { EXPLORE_DESTINATIONS } from '@/data/mock/destinations';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Save, Loader2, Sparkles, Plus, Minus, MapPin, Users, Quote, Check } from 'lucide-react';
+import { ArrowLeft, Save, Loader2, Sparkles, Plus, Minus, MapPin, Users, Quote, Check, Search, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { calculateNights, generateItineraryDays } from '@/lib/dateUtils';
+import { calculateNights, formatDurationSummary, generateItineraryDays } from '@/lib/dateUtils';
+import { parseISO, isValid } from 'date-fns';
 import { cn } from '@/lib/utils';
 
 const createTripSchema = z.object({
@@ -23,8 +24,15 @@ const createTripSchema = z.object({
   endDate: z.string().min(1, "End date is required"),
   type: z.string().min(1, "Trip type is required"),
   travelers: z.number().min(1, "Must have at least 1 traveler"),
-  destinationId: z.string().min(1, "Primary destination is required"),
   notes: z.string().optional(),
+}).refine((data) => {
+  if (!data.startDate || !data.endDate) return true;
+  const start = parseISO(data.startDate);
+  const end = parseISO(data.endDate);
+  return isValid(start) && isValid(end) && end >= start;
+}, {
+  message: "End date must be on or after start date",
+  path: ["endDate"],
 });
 
 type CreateTripValues = z.infer<typeof createTripSchema>;
@@ -38,7 +46,7 @@ const TRIP_TYPES = [
 
 const containerVariants = {
   hidden: { opacity: 0 },
-  visible: { 
+  visible: {
     opacity: 1,
     transition: { staggerChildren: 0.1, delayChildren: 0.1 }
   }
@@ -46,7 +54,7 @@ const containerVariants = {
 
 const itemVariants = {
   hidden: { opacity: 0, y: 15 },
-  visible: { 
+  visible: {
     opacity: 1, y: 0,
     transition: { type: "spring" as const, stiffness: 300, damping: 24 }
   }
@@ -57,7 +65,7 @@ export function CreateTrip() {
   const { createTrip, saving } = useTrip();
   const { toast } = useToast();
   const [coverImage, setCoverImage] = useState<string>('');
-  
+
   const { register, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm<CreateTripValues>({
     resolver: zodResolver(createTripSchema),
     defaultValues: {
@@ -66,30 +74,67 @@ export function CreateTrip() {
     }
   });
 
-  const selectedDestId = watch('destinationId');
   const tripName = watch('name');
   const travelers = watch('travelers');
   const tripType = watch('type');
   const startDate = watch('startDate');
   const endDate = watch('endDate');
 
-  // Autofetch mock destination image when destination changes
-  useEffect(() => {
-    if (selectedDestId) {
-      const dest = EXPLORE_DESTINATIONS.find(d => d.id === selectedDestId);
-      if (dest) {
-        setCoverImage(dest.image);
-        if (!tripName) {
-          setValue('name', `Trip to ${dest.name}`);
-        }
-      }
-    }
-  }, [selectedDestId, setValue, tripName]);
+  // Custom Destination Search State
+  const [destQuery, setDestQuery] = useState('');
+  const [destDropdownOpen, setDestDropdownOpen] = useState(false);
+  const [selectedDest, setSelectedDest] = useState<{catalogId: string; name: string; state?: string; image?: string; isCustom: boolean} | null>(null);
+  const destInputRef = useRef<HTMLInputElement>(null);
+
+  const filteredDests = EXPLORE_DESTINATIONS.filter(d => 
+    d.name.toLowerCase().includes(destQuery.toLowerCase()) || 
+    d.state.toLowerCase().includes(destQuery.toLowerCase())
+  );
+  const hasQuery = destQuery.trim().length > 0;
+  const noExactCityMatch = hasQuery && !filteredDests.some(d => d.name.toLowerCase() === destQuery.trim().toLowerCase());
+
+  const handleSelectCatalogDest = (dest: any) => {
+    setSelectedDest({ catalogId: dest.id, name: dest.name, state: dest.state, image: dest.image, isCustom: false });
+    setDestQuery(dest.name);
+    setCoverImage(dest.image);
+    if (!tripName) setValue('name', `Trip to ${dest.name}`);
+    setDestDropdownOpen(false);
+  };
+
+  const handleSelectCustomDest = () => {
+    const name = destQuery.trim();
+    if (!name) return;
+    setSelectedDest({ catalogId: '', name, state: 'Custom Destination', image: undefined, isCustom: true });
+    if (!tripName) setValue('name', `Trip to ${name}`);
+    setDestDropdownOpen(false);
+  };
+
+  const handleClearDest = () => {
+    setSelectedDest(null);
+    setDestQuery('');
+    setCoverImage('');
+    destInputRef.current?.focus();
+  };
 
   const onSubmit = async (data: CreateTripValues) => {
+    if (!selectedDest) {
+      toast({ title: "Select a destination", description: "Please pick or type a destination to continue.", variant: "destructive" });
+      return;
+    }
+
     try {
-      const dest = EXPLORE_DESTINATIONS.find(d => d.id === data.destinationId);
-      
+      const cityId = crypto.randomUUID();
+      const nights = calculateNights(data.startDate, data.endDate);
+
+      const cityStop = {
+        id: cityId,
+        tripId: '',
+        destinationId: selectedDest.catalogId || '',
+        name: selectedDest.name,
+        nights,
+        order: 0
+      };
+
       const tripData = {
         name: data.name,
         startDate: data.startDate,
@@ -97,32 +142,18 @@ export function CreateTrip() {
         type: data.type,
         travelers: data.travelers,
         notes: data.notes,
-        coverImage: coverImage || dest?.image,
-        cities: dest ? [{ 
-          id: `stop-1`, 
-          tripId: '',
-          destinationId: dest.id,
-          name: dest.name,
-          nights: calculateNights(data.startDate, data.endDate),
-          order: 0
-        }] : [],
-        days: dest ? generateItineraryDays('', data.startDate, data.endDate, [{ 
-          id: `stop-1`, 
-          tripId: '',
-          destinationId: dest.id,
-          name: dest.name,
-          nights: calculateNights(data.startDate, data.endDate),
-          order: 0
-        }]) : []
+        coverImage: coverImage || selectedDest.image || DEFAULT_TRIP_COVER,
+        cities: [cityStop],
+        days: generateItineraryDays('', data.startDate, data.endDate, [cityStop])
       };
 
       const newTrip = await createTrip(tripData);
-      
+
       toast({
         title: "Trip created!",
         description: "Navigating to Itinerary Builder...",
       });
-      
+
       // Navigate to Itinerary Builder
       navigate(`/trips/${newTrip.id}/edit`);
     } catch (error) {
@@ -134,7 +165,6 @@ export function CreateTrip() {
     }
   };
 
-  const selectedDest = EXPLORE_DESTINATIONS.find(d => d.id === selectedDestId);
 
   return (
     <div className="bg-background pb-32 md:pb-12 pt-4">
@@ -150,16 +180,16 @@ export function CreateTrip() {
 
       <PageContainer>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 xl:gap-16 relative">
-          
+
           {/* Left Column: Form Sections */}
           <div className="lg:col-span-7 xl:col-span-8">
-            <motion.form 
-              variants={containerVariants} 
-              initial="hidden" 
+            <motion.form
+              variants={containerVariants}
+              initial="hidden"
               animate="visible"
               className="space-y-12"
             >
-              
+
               {/* SECTION 1: TRIP DETAILS */}
               <motion.section variants={itemVariants} className="space-y-6">
                 <div className="pb-4 border-b border-border/40">
@@ -171,26 +201,113 @@ export function CreateTrip() {
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-foreground/90">Where are you going?</label>
-                    <Select onValueChange={(val) => setValue('destinationId', val)}>
-                      <SelectTrigger className={cn("h-14 text-base bg-surface border-border/60 focus:ring-primary/20", errors.destinationId && "border-destructive focus:ring-destructive/20")}>
-                        <SelectValue placeholder="Select a destination..." />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {EXPLORE_DESTINATIONS.map(dest => (
-                          <SelectItem key={dest.id} value={dest.id} className="py-3">
-                            <span className="font-medium">{dest.name}</span>
-                            <span className="text-muted-foreground ml-1">, {dest.state}</span>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {errors.destinationId && <p className="text-sm text-destructive">{errors.destinationId.message}</p>}
+                    <div className="relative">
+                      <div className={cn(
+                        "flex items-center h-14 rounded-lg border bg-surface px-3 gap-2 transition-colors",
+                        destDropdownOpen ? "border-primary ring-2 ring-primary/20" : "border-border/60",
+                        !selectedDest && !destDropdownOpen && "hover:border-border"
+                      )}>
+                        <Search className="w-4 h-4 text-muted-foreground shrink-0" />
+                        <input
+                          ref={destInputRef}
+                          type="text"
+                          placeholder="Search cities or destinations..."
+                          className="flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
+                          value={destQuery}
+                          onChange={e => {
+                            setDestQuery(e.target.value);
+                            setDestDropdownOpen(true);
+                            if (selectedDest && e.target.value !== selectedDest.name) {
+                              setSelectedDest(null);
+                            }
+                          }}
+                          onFocus={() => setDestDropdownOpen(true)}
+                          onKeyDown={e => {
+                            if (e.key === 'Escape') setDestDropdownOpen(false);
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              if (filteredDests.length > 0) handleSelectCatalogDest(filteredDests[0]);
+                              else if (hasQuery) handleSelectCustomDest();
+                            }
+                          }}
+                        />
+                        {selectedDest && (
+                          <button
+                            type="button"
+                            onClick={handleClearDest}
+                            className="p-1 hover:bg-surface-container rounded-full text-muted-foreground transition-colors"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+
+                      <AnimatePresence>
+                        {destDropdownOpen && (
+                          <>
+                            <div className="fixed inset-0 z-40" onClick={() => setDestDropdownOpen(false)} />
+                            <motion.div
+                              initial={{ opacity: 0, y: -10, scale: 0.98 }}
+                              animate={{ opacity: 1, y: 0, scale: 1 }}
+                              exit={{ opacity: 0, y: -10, scale: 0.98 }}
+                              transition={{ duration: 0.15 }}
+                              className="absolute top-full left-0 right-0 mt-2 p-2 bg-popover border shadow-xl rounded-xl z-50 overflow-hidden"
+                            >
+                              <div className="max-h-[280px] overflow-y-auto space-y-1">
+                                {filteredDests.map(dest => (
+                                  <button
+                                    key={dest.id}
+                                    type="button"
+                                    className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-surface text-left transition-colors group"
+                                    onClick={() => handleSelectCatalogDest(dest)}
+                                  >
+                                    <div className="w-10 h-10 rounded-md overflow-hidden shrink-0 bg-surface-container">
+                                      {dest.image ? (
+                                        <img src={dest.image} alt={dest.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                                      ) : (
+                                        <MapPin className="w-5 h-5 m-2.5 text-muted-foreground" />
+                                      )}
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                      <p className="font-medium truncate text-foreground/90">{dest.name}</p>
+                                      <p className="text-xs text-muted-foreground truncate">{dest.state}, {dest.country}</p>
+                                    </div>
+                                  </button>
+                                ))}
+
+                                {noExactCityMatch && (
+                                  <button
+                                    type="button"
+                                    onClick={handleSelectCustomDest}
+                                    className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-primary/5 text-primary text-left transition-colors border border-transparent hover:border-primary/20"
+                                  >
+                                    <div className="w-10 h-10 rounded-md bg-primary/10 flex items-center justify-center shrink-0">
+                                      <MapPin className="w-5 h-5" />
+                                    </div>
+                                    <div>
+                                      <p className="font-medium">Add "{destQuery.trim()}"</p>
+                                      <p className="text-xs opacity-80">Create custom destination</p>
+                                    </div>
+                                  </button>
+                                )}
+
+                                {filteredDests.length === 0 && !hasQuery && (
+                                  <div className="p-4 text-center text-sm text-muted-foreground">
+                                    Type to search destinations...
+                                  </div>
+                                )}
+                              </div>
+                            </motion.div>
+                          </>
+                        )}
+                      </AnimatePresence>
+                    </div>
                   </div>
 
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-foreground/90">What should we call this trip?</label>
-                    <Input 
-                      placeholder="e.g. Summer in Goa" 
+                    <Input
+                      placeholder="e.g. Summer in Goa"
                       {...register('name')}
                       className={cn("h-14 text-base bg-surface border-border/60 focus:border-primary", errors.name && "border-destructive focus:border-destructive")}
                     />
@@ -200,7 +317,7 @@ export function CreateTrip() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                     <div className="space-y-2">
                       <label className="text-sm font-medium text-foreground/90">Start Date</label>
-                      <Input 
+                      <Input
                         type="date"
                         {...register('startDate')}
                         className={cn("h-14 text-base bg-surface border-border/60", errors.startDate && "border-destructive")}
@@ -209,7 +326,7 @@ export function CreateTrip() {
                     </div>
                     <div className="space-y-2">
                       <label className="text-sm font-medium text-foreground/90">End Date</label>
-                      <Input 
+                      <Input
                         type="date"
                         {...register('endDate')}
                         className={cn("h-14 text-base bg-surface border-border/60", errors.endDate && "border-destructive")}
@@ -242,8 +359,8 @@ export function CreateTrip() {
                             onClick={() => setValue('type', type.id)}
                             className={cn(
                               "relative px-4 py-3 rounded-xl border text-sm font-medium transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                              isSelected 
-                                ? "border-primary bg-primary/5 text-primary shadow-sm" 
+                              isSelected
+                                ? "border-primary bg-primary/5 text-primary shadow-sm"
                                 : "border-border/60 bg-surface text-muted-foreground hover:border-border hover:bg-surface-container"
                             )}
                           >
@@ -264,10 +381,10 @@ export function CreateTrip() {
                     <label className="text-sm font-medium text-foreground/90">Number of Travelers</label>
                     <div className="flex items-center gap-4">
                       <div className="flex items-center bg-surface border border-border/60 rounded-xl p-1 shadow-sm">
-                        <Button 
-                          type="button" 
-                          variant="ghost" 
-                          size="icon" 
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
                           onClick={() => travelers > 1 && setValue('travelers', travelers - 1)}
                           disabled={travelers <= 1}
                           className="h-10 w-10 rounded-lg hover:bg-surface-container"
@@ -277,10 +394,10 @@ export function CreateTrip() {
                         <div className="w-16 text-center font-medium text-lg">
                           {travelers}
                         </div>
-                        <Button 
-                          type="button" 
-                          variant="ghost" 
-                          size="icon" 
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
                           onClick={() => setValue('travelers', travelers + 1)}
                           className="h-10 w-10 rounded-lg hover:bg-surface-container"
                         >
@@ -308,7 +425,7 @@ export function CreateTrip() {
 
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-foreground/90">Notes (Optional)</label>
-                  <Textarea 
+                  <Textarea
                     placeholder="Any specific places you want to visit, dietary requirements, or ideas?"
                     className="min-h-[120px] resize-none text-base bg-surface border-border/60 focus:border-primary"
                     {...register('notes')}
@@ -331,14 +448,14 @@ export function CreateTrip() {
 
             </motion.form>
           </div>
-          
+
           {/* Right Column: Visual Summary */}
           <div className="lg:col-span-5 xl:col-span-4 order-first lg:order-last mb-8 lg:mb-0">
             <div className="sticky top-28 space-y-6">
-              
+
               <AnimatePresence mode="popLayout">
                 {selectedDest ? (
-                  <motion.div 
+                  <motion.div
                     key="destination-preview"
                     initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}
@@ -346,20 +463,22 @@ export function CreateTrip() {
                     transition={{ duration: 0.3 }}
                     className="w-full aspect-[4/3] rounded-3xl overflow-hidden relative shadow-xl shadow-black/5 border border-border/20 group"
                   >
-                    <img 
-                      src={coverImage || selectedDest.image} 
-                      alt={selectedDest.name} 
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" 
+                    <img
+                      src={coverImage || selectedDest.image || DEFAULT_TRIP_COVER}
+                      alt={selectedDest.name}
+                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                    
+
                     <div className="absolute bottom-6 left-6 right-6 text-white">
-                      <p className="text-sm font-medium text-white/80 uppercase tracking-wider mb-1">{selectedDest.state}</p>
+                      {selectedDest.state && (
+                        <p className="text-sm font-medium text-white/80 uppercase tracking-wider mb-1">{selectedDest.state}</p>
+                      )}
                       <h3 className="font-heading text-3xl font-bold">{selectedDest.name}</h3>
                     </div>
 
-                    <Button 
-                      variant="secondary" 
+                    <Button
+                      variant="secondary"
                       onClick={(e) => {
                         e.preventDefault();
                         const url = window.prompt("Enter new image URL (e.g. from Unsplash):", coverImage);
@@ -371,7 +490,7 @@ export function CreateTrip() {
                     </Button>
                   </motion.div>
                 ) : (
-                  <motion.div 
+                  <motion.div
                     key="empty-preview"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
@@ -403,7 +522,7 @@ export function CreateTrip() {
                       <div>
                         <h4 className="font-medium mb-1 text-primary">Travel Tip</h4>
                         <p className="text-sm text-muted-foreground leading-relaxed">
-                          For a {calculateNights(startDate, endDate)}-night trip to {selectedDest.name}, we recommend allocating time for both popular attractions and local hidden gems.
+                          For your {formatDurationSummary(startDate, endDate).label} trip to {selectedDest.name}, we recommend balancing popular attractions with unhurried local exploration.
                         </p>
                       </div>
                     </div>

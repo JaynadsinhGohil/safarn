@@ -39,13 +39,13 @@ export function DestinationDrawer({ destination, onClose }: DestinationDrawerPro
     const trip = trips.find(t => t.id === selectedTripId);
     if (!trip) return;
     addCity({
-      id: `stop-${Date.now()}`,
+      id: crypto.randomUUID(),
       tripId: selectedTripId,
       destinationId: destination.id,
       name: destination.name,
       nights: destination.suggestedDays - 1,
       order: trip.cities.length,
-    });
+    }, selectedTripId);
     toast({ title: `${destination.name} added to ${trip.name}!`, description: 'Open the Itinerary Builder to plan your days.' });
     setAddingToTrip(false);
     setSelectedTripId('');

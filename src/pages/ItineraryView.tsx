@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { MapPin, Calendar, Users, IndianRupee, Clock, Edit3, Download, Printer, Share2, Copy } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
-import { calculateNights } from '@/lib/dateUtils';
+import { formatDurationSummary, formatNights } from '@/lib/dateUtils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
@@ -59,8 +59,8 @@ export function ItineraryView() {
             <h1 className="text-4xl md:text-5xl font-heading font-bold mb-4">{activeTrip.name}</h1>
             <div className="flex flex-wrap items-center gap-6 text-sm font-medium">
               <span className="flex items-center gap-2"><Calendar className="w-4 h-4 text-muted-foreground" /> {format(parseISO(activeTrip.startDate), 'MMM d, yyyy')} - {format(parseISO(activeTrip.endDate), 'MMM d, yyyy')}</span>
-              <span className="flex items-center gap-2"><Users className="w-4 h-4 text-muted-foreground" /> {activeTrip.travelers} Travelers</span>
-              <span className="flex items-center gap-2"><MapPin className="w-4 h-4 text-muted-foreground" /> {activeTrip.cities.length} Stops</span>
+              <span className="flex items-center gap-2"><Users className="w-4 h-4 text-muted-foreground" /> {activeTrip.travelers} Traveler{activeTrip.travelers !== 1 ? 's' : ''}</span>
+              <span className="flex items-center gap-2"><MapPin className="w-4 h-4 text-muted-foreground" /> {activeTrip.cities.length} Stop{activeTrip.cities.length !== 1 ? 's' : ''}</span>
             </div>
           </div>
           
@@ -89,11 +89,11 @@ export function ItineraryView() {
           {/* Main Timeline */}
           <div className="lg:col-span-2 space-y-12">
             {activeTrip.cities.map((city) => (
-              <div key={city.id} className="space-y-8">
+              <div key={city.id} id={`city-stop-${city.id}`} className="space-y-8 scroll-mt-24">
                 <div className="border-b border-border/40 pb-4">
                   <h2 className="text-3xl font-heading font-bold text-primary">{city.name}</h2>
                   <p className="text-muted-foreground">
-                    {Math.max(0, activeTrip.days.filter(d => d.cityId === city.id).length - 1)} Nights
+                    {formatNights(city.nights)}
                   </p>
                 </div>
 
@@ -159,7 +159,7 @@ export function ItineraryView() {
                   <div className="space-y-4">
                     <div className="flex justify-between items-center py-2 border-b border-border/40">
                       <span className="text-muted-foreground flex items-center gap-2"><Clock className="w-4 h-4" /> Duration</span>
-                      <span className="font-medium">{calculateNights(activeTrip.startDate, activeTrip.endDate)} Nights</span>
+                      <span className="font-medium">{formatDurationSummary(activeTrip.startDate, activeTrip.endDate).label}</span>
                     </div>
                     
                     <div className="flex justify-between items-center py-2 border-b border-border/40">
@@ -174,7 +174,7 @@ export function ItineraryView() {
 
                     <div className="flex justify-between items-center py-2">
                       <span className="text-muted-foreground">Per Person</span>
-                      <span className="font-medium">₹{(activeTrip.budget.totalEstimated / activeTrip.travelers).toLocaleString('en-IN')}</span>
+                      <span className="font-medium">₹{Math.round(activeTrip.budget.totalEstimated / Math.max(1, activeTrip.travelers)).toLocaleString('en-IN')}</span>
                     </div>
                   </div>
                 </CardContent>
@@ -238,9 +238,9 @@ export function ItineraryView() {
               </div>
             )}
             
-            <div className="bg-amber-500/10 text-amber-600 dark:text-amber-500 text-xs p-3 rounded-lg border border-amber-500/20 mt-2">
-              <strong>Note:</strong> Safarn is currently running in local mode. Shared links will only work on this device/browser.
-            </div>
+            <p className="text-xs text-muted-foreground pt-1">
+              Anyone with this link can view a read-only copy of your itinerary while Public Link is enabled.
+            </p>
           </div>
         </DialogContent>
       </Dialog>

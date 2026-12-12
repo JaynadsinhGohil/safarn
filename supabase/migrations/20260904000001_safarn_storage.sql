@@ -6,7 +6,7 @@ values ('avatars', 'avatars', false)
 on conflict (id) do nothing;
 
 -- Ensure RLS is enabled on storage objects (it usually is by default, but we declare it to be explicit)
-alter table storage.objects enable row level security;
+-- alter table storage.objects enable row level security;
 
 -- Only authenticated users can upload an avatar to their own folder (folder name = user_id)
 create policy "Users can upload their own avatar"

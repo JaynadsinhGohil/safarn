@@ -1,14 +1,16 @@
 import { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { useTrip } from '@/context/TripContext';
 import { weatherService } from '@/services/weatherService';
+import { EditorialReveal } from '@/components/shared/MotionPrimitives';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import {
   format, parseISO, startOfMonth, endOfMonth, eachDayOfInterval,
   isSameDay, getDay, isSameMonth, isToday, addMonths, subMonths
 } from 'date-fns';
-import { ChevronLeft, ChevronRight, CalendarDays, List, MapPin, Pencil, Cloud, Sun, CloudRain } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CalendarDays, List, MapPin, Pencil, Cloud, Sun, CloudRain, Sparkles } from 'lucide-react';
 import type { Trip, ItineraryDay, WeatherDay } from '@/types';
 import { cn } from '@/lib/utils';
 
@@ -52,30 +54,68 @@ export function CalendarView() {
   const getWeatherForDate = (date: Date) => weather.find(w => isSameDay(parseISO(w.date), date));
 
   return (
-    <PageContainer maxWidth="wide" className="py-8 pb-24">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-        <div>
-          <div className="flex items-center gap-2 text-muted-foreground text-sm mb-2"><CalendarDays className="w-4 h-4" /><span>Timeline</span></div>
-          <h1 className="font-heading text-3xl font-bold">Calendar</h1>
-        </div>
-        <div className="flex gap-2 items-center flex-wrap">
-          {/* Trip filter */}
-          <select value={selectedTripId} onChange={e => setSelectedTripId(e.target.value)} className="px-3 py-2 rounded-xl border border-border/50 bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
-            <option value="all">All Trips</option>
-            {trips.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
-          {/* View toggle */}
-          <div className="flex rounded-xl overflow-hidden border border-border/50">
-            <button onClick={() => setView('month')} className={cn('px-3 py-2 text-sm flex items-center gap-1.5 transition-colors', view === 'month' ? 'bg-primary text-primary-foreground' : 'bg-surface text-muted-foreground hover:bg-surface-container')}>
-              <CalendarDays className="w-4 h-4" /> Month
-            </button>
-            <button onClick={() => setView('timeline')} className={cn('px-3 py-2 text-sm flex items-center gap-1.5 transition-colors', view === 'timeline' ? 'bg-primary text-primary-foreground' : 'bg-surface text-muted-foreground hover:bg-surface-container')}>
-              <List className="w-4 h-4" /> Timeline
-            </button>
+    <PageContainer maxWidth="wide" className="py-8 pb-24 space-y-8">
+      {/* Editorial Atelier Header */}
+      <EditorialReveal className="relative rounded-3xl bg-surface-container-low/80 border border-border/40 p-6 md:p-8 overflow-hidden">
+        <div className="absolute inset-0 bg-topo-pattern opacity-40 pointer-events-none" />
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div>
+            <div className="inline-flex items-center gap-2 text-primary text-xs font-semibold uppercase tracking-[0.18em] mb-2">
+              <Sparkles className="w-3.5 h-3.5 text-secondary" />
+              <span>Timeline Atelier</span>
+            </div>
+            <h1 className="font-heading text-3xl md:text-4xl font-bold">Trip Calendar</h1>
+            <p className="text-sm text-muted-foreground mt-1">
+              Visualize every city stay, daily activity, and forecast at a glance.
+            </p>
+          </div>
+          <div className="flex gap-2.5 items-center flex-wrap">
+            {/* Trip filter */}
+            <select
+              value={selectedTripId}
+              onChange={(e) => setSelectedTripId(e.target.value)}
+              aria-label="Filter trips"
+              className="h-10 px-4 rounded-full border border-border/50 bg-background/85 backdrop-blur-md text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/30"
+            >
+              <option value="all">All Trips</option>
+              {trips.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+
+            {/* Animated View toggle */}
+            <div className="flex p-1 rounded-full bg-background/85 backdrop-blur-md border border-border/50">
+              {(['month', 'timeline'] as const).map((mode) => {
+                const active = view === mode;
+                const Icon = mode === 'month' ? CalendarDays : List;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setView(mode)}
+                    className={cn(
+                      'relative px-4 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors z-10 capitalize',
+                      active ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+                    )}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="calendar-view-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                        className="absolute inset-0 rounded-full bg-primary shadow-sm -z-10"
+                      />
+                    )}
+                    <Icon className="w-3.5 h-3.5" />
+                    {mode}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
-      </div>
+      </EditorialReveal>
 
       {trips.length === 0 && (
         <div className="text-center py-20">
@@ -87,7 +127,7 @@ export function CalendarView() {
       )}
 
       {trips.length > 0 && view === 'month' && (
-        <div className="bg-surface rounded-2xl border border-border/40 overflow-hidden">
+        <div className="bg-surface rounded-3xl border border-border/40 shadow-sm overflow-hidden">
           {/* Month nav */}
           <div className="flex items-center justify-between p-5 border-b border-border/40">
             <button onClick={() => setCurrentMonth(m => subMonths(m, 1))} className="p-2 hover:bg-surface-container rounded-xl transition-colors"><ChevronLeft className="w-5 h-5" /></button>

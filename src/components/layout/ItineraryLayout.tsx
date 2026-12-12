@@ -5,49 +5,79 @@ import { ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useTrip } from '@/context/TripContext';
+import { calculateNights, formatDurationSummary, formatNights } from '@/lib/dateUtils';
 
 export function ItineraryLayout() {
   const [panelOpen, setPanelOpen] = useState(true);
 
   const { activeTrip } = useTrip();
 
+  const totalTripNights = activeTrip ? calculateNights(activeTrip.startDate, activeTrip.endDate) : 0;
+  const allocatedNights = activeTrip
+    ? activeTrip.cities.reduce((sum, c) => sum + Math.max(0, c.nights), 0)
+    : 0;
+  const durationLabel = activeTrip
+    ? formatDurationSummary(activeTrip.startDate, activeTrip.endDate).label
+    : '';
+
+  const scrollToCity = (cityId: string) => {
+    const el = document.getElementById(`city-stop-${cityId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
   return (
     <div className="h-screen w-full bg-background text-foreground flex flex-col overflow-hidden">
       <TopNavbar />
-      
+
       <div className="flex flex-1 pt-20 overflow-hidden relative">
         {/* Contextual Left Panel (Desktop only) */}
-        <aside 
+        <aside
           className={cn(
             "hidden md:flex flex-col bg-surface-container-low border-r border-border/40 transition-all duration-300 relative z-10",
             panelOpen ? "w-80" : "w-16"
           )}
         >
           <div className="p-4 flex items-center justify-between border-b border-border/40 h-16">
-            {panelOpen && <h2 className="font-heading font-semibold text-lg text-primary truncate">Trip Stops</h2>}
-            <Button 
-              variant="ghost" 
-              size="icon" 
+            {panelOpen && (
+              <div className="min-w-0">
+                <h2 className="font-heading font-semibold text-lg text-primary truncate">Trip Stops</h2>
+                {durationLabel && (
+                  <p className="text-[11px] text-muted-foreground truncate">{durationLabel}</p>
+                )}
+              </div>
+            )}
+            <Button
+              variant="ghost"
+              size="icon"
               onClick={() => setPanelOpen(!panelOpen)}
               className={cn("shrink-0", !panelOpen && "mx-auto")}
             >
               {panelOpen ? <ChevronLeft className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
             </Button>
           </div>
-          
+
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
             {panelOpen ? (
               <div className="space-y-3">
-                {activeTrip?.cities.map((city) => (
-                  <div key={city.id} className="p-3 rounded-lg bg-surface border border-border/50 shadow-sm flex items-start gap-3 hover:border-primary/50 transition-colors cursor-pointer">
+                {activeTrip?.cities.map((city, idx) => (
+                  <button
+                    key={city.id}
+                    type="button"
+                    onClick={() => scrollToCity(city.id)}
+                    className="w-full text-left p-3 rounded-lg bg-surface border border-border/50 shadow-sm flex items-start gap-3 hover:border-primary/50 transition-colors cursor-pointer"
+                  >
                     <MapPin className="w-5 h-5 text-secondary mt-0.5 shrink-0" />
-                    <div>
-                      <p className="font-medium text-sm">{city.name}</p>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium text-sm truncate">
+                        {idx + 1}. {city.name}
+                      </p>
                       <p className="text-xs text-muted-foreground">
-                        {Math.max(0, activeTrip.days.filter(d => d.cityId === city.id).length - 1)} Nights
+                        {formatNights(city.nights)}
                       </p>
                     </div>
-                  </div>
+                  </button>
                 ))}
                 {(!activeTrip?.cities || activeTrip.cities.length === 0) && (
                   <p className="text-sm text-muted-foreground text-center py-4">No stops added yet.</p>
@@ -56,13 +86,43 @@ export function ItineraryLayout() {
             ) : (
               <div className="flex flex-col items-center space-y-4">
                 {activeTrip?.cities.map((city, idx) => (
-                  <div key={city.id} className="w-8 h-8 rounded-full bg-surface border border-border/50 flex items-center justify-center cursor-pointer hover:bg-primary/10 hover:text-primary transition-colors">
+                  <button
+                    key={city.id}
+                    type="button"
+                    onClick={() => scrollToCity(city.id)}
+                    title={`${city.name} (${formatNights(city.nights)})`}
+                    className="w-8 h-8 rounded-full bg-surface border border-border/50 flex items-center justify-center cursor-pointer hover:bg-primary/10 hover:text-primary transition-colors"
+                  >
                     <span className="text-xs font-medium">{idx + 1}</span>
-                  </div>
+                  </button>
                 ))}
               </div>
             )}
           </div>
+
+          {panelOpen && activeTrip && totalTripNights > 0 && (
+            <div className="p-4 border-t border-border/40 bg-surface/60 text-xs">
+              <div className="flex items-center justify-between text-muted-foreground mb-1">
+                <span>Nights Allocated</span>
+                <span className={cn(
+                  "font-semibold",
+                  allocatedNights === totalTripNights ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"
+                )}>
+                  {allocatedNights} / {totalTripNights}
+                </span>
+              </div>
+              {allocatedNights < totalTripNights && (
+                <p className="text-[11px] text-amber-600 dark:text-amber-400">
+                  {formatNights(totalTripNights - allocatedNights)} unallocated
+                </p>
+              )}
+              {allocatedNights > totalTripNights && (
+                <p className="text-[11px] text-destructive">
+                  {formatNights(allocatedNights - totalTripNights)} over trip dates
+                </p>
+              )}
+            </div>
+          )}
         </aside>
 
         {/* Main Builder Workspace */}

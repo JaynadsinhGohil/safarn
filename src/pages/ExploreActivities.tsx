@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { exploreService } from '@/services/exploreService';
 import type { ExploreActivity } from '@/types';
 import { SearchInput } from '@/components/features/explore/SearchInput';
 import { ActivityCard } from '@/components/features/explore/ActivityCard';
 import { ActivityDetailSheet } from '@/components/features/explore/ActivityDetailSheet';
+import { ATELIER_EASE, EditorialReveal } from '@/components/shared/MotionPrimitives';
 import { Link } from 'react-router-dom';
-import { Zap, ArrowLeft, X } from 'lucide-react';
+import { Zap, ArrowLeft, X, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
@@ -45,18 +47,26 @@ export function ExploreActivities() {
 
   return (
     <PageContainer maxWidth="wide" className="py-8 pb-24">
-      {/* Header */}
-      <div className="mb-6">
-        <Link to="/explore" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors mb-3">
-          <ArrowLeft className="w-4 h-4" /> Back to Destinations
-        </Link>
-        <div className="flex items-center gap-2 text-muted-foreground text-sm mb-2">
-          <Zap className="w-4 h-4" />
-          <span>Activities</span>
+      {/* Editorial Header Banner */}
+      <EditorialReveal className="relative rounded-3xl bg-surface-container-low/80 border border-border/40 p-6 md:p-8 overflow-hidden mb-8">
+        <div className="absolute inset-0 bg-topo-pattern opacity-40 pointer-events-none" />
+        <div className="relative z-10">
+          <Link
+            to="/explore"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-primary transition-colors mb-3"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" /> Back to Destinations
+          </Link>
+          <div className="flex items-center gap-2 text-primary text-xs font-semibold uppercase tracking-[0.18em] mb-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-secondary" />
+            <span>Curated Experiences</span>
+          </div>
+          <h1 className="font-heading text-3xl md:text-4xl font-bold mb-1">Find Activities</h1>
+          <p className="text-muted-foreground text-sm md:text-base">
+            Discover memorable excursions, tastings, and heritage walks across India and beyond.
+          </p>
         </div>
-        <h1 className="font-heading text-3xl md:text-4xl font-bold mb-1">Find Activities</h1>
-        <p className="text-muted-foreground">Discover unique experiences across India and beyond</p>
-      </div>
+      </EditorialReveal>
 
       {/* Search */}
       <div className="mb-5">
@@ -150,8 +160,15 @@ export function ExploreActivities() {
       {/* Grid */}
       {!loading && activities.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-          {activities.map(a => (
-            <ActivityCard key={a.id} activity={a} onClick={() => setSelected(a)} />
+          {activities.map((a, idx) => (
+            <motion.div
+              key={a.id}
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: Math.min(idx * 0.04, 0.25), ease: ATELIER_EASE }}
+            >
+              <ActivityCard activity={a} onClick={() => setSelected(a)} />
+            </motion.div>
           ))}
         </div>
       )}

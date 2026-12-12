@@ -105,13 +105,21 @@ export function Settings() {
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const saveProfile = () => {
-    updateProfile({ 
-      ...profileForm, 
-      ...(avatarFile ? { avatar: avatarFile } : {}) 
-    });
-    setAvatarFile(null);
-    toast({ title: 'Profile updated successfully' });
+  const saveProfile = async () => {
+    try {
+      await updateProfile({
+        ...profileForm,
+        ...(avatarFile ? { avatar: avatarFile } : {})
+      });
+      setAvatarFile(null);
+      toast({ title: 'Profile updated successfully' });
+    } catch (err: any) {
+      toast({
+        title: 'Could not update profile',
+        description: err?.message || 'Please try again.',
+        variant: 'destructive',
+      });
+    }
   };
 
   const cancelProfile = () => {
@@ -171,18 +179,24 @@ export function Settings() {
         aria-label="Upload profile photo"
       />
       
-      {/* Page Header */}
+      {/* Editorial Atelier Header Banner */}
       <motion.div 
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="mb-8 md:mb-10"
+        className="relative rounded-3xl bg-surface-container-low/80 border border-border/40 p-6 md:p-8 overflow-hidden mb-8 md:mb-10"
       >
-        <div className="flex items-center gap-2 text-muted-foreground text-sm mb-2 uppercase tracking-wider font-semibold">
-          <Settings2 className="w-4 h-4 text-primary" />
-          <span>Account Settings</span>
+        <div className="absolute inset-0 bg-topo-pattern opacity-40 pointer-events-none" />
+        <div className="relative z-10">
+          <div className="flex items-center gap-2 text-primary text-xs font-semibold uppercase tracking-[0.18em] mb-2">
+            <Settings2 className="w-3.5 h-3.5 text-secondary" />
+            <span>Account Atelier</span>
+          </div>
+          <h1 className="font-heading text-3xl md:text-4xl font-bold">Manage your experience</h1>
+          <p className="text-sm text-muted-foreground mt-1.5">
+            Personalize your traveler profile, notification preferences, currency, and appearance.
+          </p>
         </div>
-        <h1 className="font-heading text-4xl md:text-5xl font-bold">Manage your experience</h1>
       </motion.div>
 
       <div className="flex flex-col md:flex-row gap-8 lg:gap-12 items-start">
