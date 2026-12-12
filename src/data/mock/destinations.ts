@@ -17,6 +17,7 @@ export const EXPLORE_DESTINATIONS: ExploreDestination[] = [
     avgCostPerDay: 3500,
     rating: 4.7,
     popularActivities: ['Beach Hopping', 'Water Sports', 'Spice Plantation Tour', 'Casino Night'],
+    coordinates: { lat: 15.2993, lng: 74.124 },
   },
   {
     id: 'dest-jaipur',
@@ -34,6 +35,7 @@ export const EXPLORE_DESTINATIONS: ExploreDestination[] = [
     avgCostPerDay: 3000,
     rating: 4.8,
     popularActivities: ['Palace Tours', 'Elephant Ride', 'Gem Shopping', 'Camel Safari'],
+    coordinates: { lat: 26.9124, lng: 75.7873 },
   },
   {
     id: 'dest-kerala',
@@ -51,6 +53,7 @@ export const EXPLORE_DESTINATIONS: ExploreDestination[] = [
     avgCostPerDay: 3200,
     rating: 4.9,
     popularActivities: ['Houseboat Cruise', 'Tea Plantation Trek', 'Ayurvedic Massage', 'Kathakali Show'],
+    coordinates: { lat: 9.4981, lng: 76.3388 },
   },
   {
     id: 'dest-manali',
@@ -68,6 +71,7 @@ export const EXPLORE_DESTINATIONS: ExploreDestination[] = [
     avgCostPerDay: 2500,
     rating: 4.6,
     popularActivities: ['River Rafting', 'Snow Activities', 'Trekking', 'Paragliding'],
+    coordinates: { lat: 32.2432, lng: 77.1892 },
   },
   {
     id: 'dest-udaipur',
@@ -85,6 +89,7 @@ export const EXPLORE_DESTINATIONS: ExploreDestination[] = [
     avgCostPerDay: 3500,
     rating: 4.8,
     popularActivities: ['Sunset Boat Ride', 'Palace Tour', 'Cultural Show', 'Heritage Walk'],
+    coordinates: { lat: 24.5854, lng: 73.7125 },
   },
   {
     id: 'dest-rishikesh',
@@ -102,6 +107,7 @@ export const EXPLORE_DESTINATIONS: ExploreDestination[] = [
     avgCostPerDay: 2000,
     rating: 4.6,
     popularActivities: ['White Water Rafting', 'Yoga Classes', 'Bungee Jumping', 'Ganga Aarti'],
+    coordinates: { lat: 30.0869, lng: 78.2676 },
   },
   {
     id: 'dest-hampi',
@@ -119,6 +125,7 @@ export const EXPLORE_DESTINATIONS: ExploreDestination[] = [
     avgCostPerDay: 1800,
     rating: 4.7,
     popularActivities: ['Coracle Ride', 'Sunrise Trek', 'Cycling Tour', 'Temple Exploration'],
+    coordinates: { lat: 15.335, lng: 76.46 },
   },
   {
     id: 'dest-coorg',
@@ -136,6 +143,7 @@ export const EXPLORE_DESTINATIONS: ExploreDestination[] = [
     avgCostPerDay: 3000,
     rating: 4.6,
     popularActivities: ['Coffee Plantation Walk', 'Trekking', 'Elephant Interaction', 'Rafting'],
+    coordinates: { lat: 12.3375, lng: 75.8069 },
   },
   {
     id: 'dest-varanasi',
@@ -153,6 +161,7 @@ export const EXPLORE_DESTINATIONS: ExploreDestination[] = [
     avgCostPerDay: 2000,
     rating: 4.5,
     popularActivities: ['Ganga Aarti', 'Sunrise Boat Ride', 'Sarnath Visit', 'Street Food Walk'],
+    coordinates: { lat: 25.3176, lng: 82.9739 },
   },
   {
     id: 'dest-andaman',
@@ -170,6 +179,7 @@ export const EXPLORE_DESTINATIONS: ExploreDestination[] = [
     avgCostPerDay: 4000,
     rating: 4.8,
     popularActivities: ['Scuba Diving', 'Snorkeling', 'Sea Walk', 'Glass Bottom Boat'],
+    coordinates: { lat: 11.6234, lng: 92.7265 },
   },
   {
     id: 'dest-spiti',
@@ -187,6 +197,7 @@ export const EXPLORE_DESTINATIONS: ExploreDestination[] = [
     avgCostPerDay: 2200,
     rating: 4.9,
     popularActivities: ['Monastery Visits', 'High-Altitude Trekking', 'Fossil Hunting', 'Chandratal Trek'],
+    coordinates: { lat: 32.2461, lng: 78.0349 },
   },
   {
     id: 'dest-darjeeling',
@@ -204,6 +215,7 @@ export const EXPLORE_DESTINATIONS: ExploreDestination[] = [
     avgCostPerDay: 2500,
     rating: 4.6,
     popularActivities: ['Sunrise at Tiger Hill', 'Tea Tasting', 'Toy Train Ride', 'Monastery Visit'],
+    coordinates: { lat: 27.041, lng: 88.2663 },
   },
   {
     id: 'dest-mysore',
@@ -221,6 +233,7 @@ export const EXPLORE_DESTINATIONS: ExploreDestination[] = [
     avgCostPerDay: 2200,
     rating: 4.5,
     popularActivities: ['Palace Tour', 'Silk Shopping', 'Brindavan Light Show', 'Zoo Visit'],
+    coordinates: { lat: 12.2958, lng: 76.6394 },
   },
   {
     id: 'dest-bali',
@@ -238,6 +251,7 @@ export const EXPLORE_DESTINATIONS: ExploreDestination[] = [
     avgCostPerDay: 5000,
     rating: 4.8,
     popularActivities: ['Temple Hopping', 'Rice Terrace Trek', 'Surfing', 'Cooking Class'],
+    coordinates: { lat: -8.4095, lng: 115.1889 },
   },
   {
     id: 'dest-dubai',
@@ -255,5 +269,6 @@ export const EXPLORE_DESTINATIONS: ExploreDestination[] = [
     avgCostPerDay: 12000,
     rating: 4.6,
     popularActivities: ['Burj Khalifa Visit', 'Desert Safari', 'Dhow Cruise', 'Shopping Festival'],
+    coordinates: { lat: 25.2048, lng: 55.2708 },
   },
 ];

@@ -31,19 +31,48 @@ export function ItineraryView() {
     );
   }
 
+  const triggerPrintDossier = (showPdfTip = false) => {
+    const prevTitle = document.title;
+    document.title = `Safarn - ${activeTrip.name}`;
+    if (showPdfTip) {
+      toast({
+        title: 'Preparing Print / PDF Dossier',
+        description: 'Choose "Save as PDF" as the destination in your print dialog.',
+      });
+    }
+    requestAnimationFrame(() => {
+      window.print();
+      window.setTimeout(() => {
+        document.title = prevTitle;
+      }, 400);
+    });
+  };
+
   const handleExportPDF = () => {
-    alert("Mock PDF Export generated and downloading...");
+    triggerPrintDossier(true);
   };
 
   const handlePrint = () => {
-    window.print();
+    triggerPrintDossier(false);
   };
 
   return (
-    <div className="flex flex-col min-h-[calc(100vh-80px)] bg-background pb-20 md:pb-0">
+    <div className="flex flex-col min-h-[calc(100vh-80px)] bg-background pb-20 md:pb-0 print:min-h-0 print:pb-0 print:bg-white print:text-slate-900">
+      {/* Print-only Atelier Dossier Header */}
+      <div className="hidden print:flex items-center justify-between border-b border-slate-200 pb-4 mb-6">
+        <div>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+            Safarn Travel Dossier
+          </p>
+          <p className="font-heading text-xl font-bold text-slate-900">{activeTrip.name}</p>
+        </div>
+        <p className="text-xs text-slate-500">
+          {format(parseISO(activeTrip.startDate), 'MMM d, yyyy')} – {format(parseISO(activeTrip.endDate), 'MMM d, yyyy')}
+        </p>
+      </div>
       
       {/* Hero Section */}
-      <div className="relative min-h-[300px] md:min-h-[360px] w-full flex items-end overflow-hidden">
+      <div className="relative min-h-[300px] md:min-h-[360px] w-full flex items-end overflow-hidden print:min-h-[200px] print:rounded-2xl print:mb-4">
         <img 
           src={activeTrip.coverImage} 
           alt={activeTrip.name} 

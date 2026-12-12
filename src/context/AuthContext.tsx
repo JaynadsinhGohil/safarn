@@ -8,6 +8,7 @@ export interface AuthUser {
   email: string;
   phone?: string;
   avatar?: string;
+  provider?: string;
 }
 
 interface AuthContextType {
@@ -15,11 +16,11 @@ interface AuthContextType {
   isAuthenticated: boolean;
   loading: boolean;
   loginWithEmail: (email: string, password: string) => Promise<void>;
-  loginWithOTP: (phone: string, otp: string) => Promise<void>;
   signup: (data: { name: string; email: string; phone?: string; password: string }) => Promise<any>;
   logout: () => Promise<void>;
   sendPasswordResetEmail: (email: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   updateUserProfile: (updates: { name?: string; email?: string; phone?: string; avatar?: string }) => Promise<AuthUser | null>;
 }
 
@@ -84,6 +85,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         email: profile.email || authUser.email || '',
         phone: profile.phone || undefined,
         avatar: resolvedAvatar,
+        provider: authUser.app_metadata?.provider || 'email',
       });
     } catch (err) {
       console.error('Error handling session user profile:', err);
@@ -93,6 +95,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         name: authUser.user_metadata?.name || 'User',
         email: authUser.email || '',
         phone: authUser.user_metadata?.phone,
+        provider: authUser.app_metadata?.provider || 'email',
       });
     }
   }, []);
@@ -145,10 +148,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (error) throw error;
   }, []);
 
-  const loginWithOTP = useCallback(async (_phone: string, _otp: string) => {
-    throw new Error('Phone OTP not supported. Please log in with your email and password.');
-  }, []);
-
   const signup = useCallback(async (data: { name: string; email: string; phone?: string; password: string }) => {
     const { data: authData, error } = await supabase.auth.signUp({
       email: data.email,
@@ -184,6 +183,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (error) throw error;
   }, []);
 
+  const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
+    if (!user?.email) {
+      throw new Error('No active email session found.');
+    }
+    const { error: verifyError } = await supabase.auth.signInWithPassword({
+      email: user.email,
+      password: currentPassword,
+    });
+    if (verifyError) {
+      throw new Error('Current password is incorrect.');
+    }
+    const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
+    if (updateError) throw updateError;
+  }, [user?.email]);
+
   const updateUserProfile = useCallback(
     async (updates: { name?: string; email?: string; phone?: string; avatar?: string }): Promise<AuthUser | null> => {
       if (!user) return null;
@@ -218,6 +232,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         email: updatedRow.email || '',
         phone: updatedRow.phone || undefined,
         avatar: resolvedAvatar,
+        provider: user.provider || 'email',
       };
       setUser(nextUser);
       return nextUser;
@@ -231,11 +246,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isAuthenticated: !!user,
       loading,
       loginWithEmail,
-      loginWithOTP,
       signup,
       logout,
       sendPasswordResetEmail,
       updatePassword,
+      changePassword,
       updateUserProfile,
     }}>
       {children}

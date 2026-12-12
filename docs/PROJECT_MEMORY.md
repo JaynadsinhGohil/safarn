@@ -1,6 +1,6 @@
 # Project Memory — Safarn (GlobeTrotter)
 
-Last updated: 2026-12-11
+Last updated: 2026-12-12
 
 > Store durable, confirmed project facts here. Keep this concise. Do not store secrets, credentials or private customer data.
 
@@ -38,15 +38,22 @@ Last updated: 2026-12-11
 - Asset locations: `public/` (`avatar-jaynad.jpg`, `favicon.svg`, `icons.svg`), `src/assets/`, Unsplash destination imagery.
 
 ## Open questions
-- Authenticated routes (`/dashboard`, `/trips`, `/explore`) require an active Supabase session and were not visually verified inside Playwright without credentials. — 2026-12-11
+- Live merchant charges for Safarn Pro require setting `VITE_RAZORPAY_KEY_ID` / `VITE_STRIPE_PUBLISHABLE_KEY` and deploying `supabase/functions/create-razorpay-order` / `create-stripe-checkout` with server secrets; until set, checkout runs in sandbox preview mode. — 2026-12-12
 
 ## Known issues
-- `oxlint` reports 25 pre-existing warnings (0 errors) across files such as `Budget.tsx`, `CreateTrip.tsx`, `Settings.tsx`, `SharedItinerary.tsx`, and `test_auth.js`.
+- `oxlint` reports 24 pre-existing warnings (0 errors) across files such as `Budget.tsx`, `CreateTrip.tsx`, `Settings.tsx`, `SharedItinerary.tsx`, and `test_auth.js`.
 - Production bundle emits a Vite chunk-size warning (>500 kB) on `dist/assets/index-*.js` (route-level code-splitting could reduce initial bundle size later).
 
 - Budget components share unified Lucide icon, label, badge, and chart color metadata in `src/components/features/budget/budgetCategories.ts`. — 2026-12-11
 - `Budget.tsx` derives `effectiveTripId` and `summary` via `useMemo` instead of cascading `setState` effects, and fixes the empty-state CTA link to `/trips/new`. — 2026-12-11
 
+- 2026-12-12 — **Production Readiness & Live APIs Completion**:
+  - Migrated Wishlist (`public.wishlists`), Regional/Notification/Onboarding Preferences (`public.user_preferences`), Notifications (`public.notifications` + INSERT RLS policy), and Subscriptions (`public.subscriptions`) to Supabase Postgres persistence with local cache fallback (`20260904000003_safarn_billing_and_rls.sql`).
+  - Wired real password verification + updates (`changePassword` via Supabase Auth), sign-out, JSON data export, account data clearing, real connected provider readout, and support modal inside `Settings.tsx`; removed unused `loginWithOTP` stub from `AuthContext.tsx` and hardened `ProfileRepository` with `maybeSingle`/`upsert`.
+  - Added checkout-ready Safarn Pro billing (`billingService.ts`, `ProCheckoutDialog.tsx`, Razorpay/Stripe Edge Function scaffolds in `supabase/functions/`, `Pricing.tsx` & Settings billing tab) supporting live keys (`VITE_RAZORPAY_KEY_ID`, `VITE_STRIPE_PUBLISHABLE_KEY`) plus interactive sandbox preview when keys are unset.
+  - Replaced mock PDF alert with clean A4 `@media print` / `window.print()` travel dossier layout (`ItineraryView.tsx`, `SharedItinerary.tsx`, `ItineraryLayout.tsx`, `src/index.css`).
+  - Connected Open-Meteo 14-day live weather + geocoding (`weatherService.ts` + destination coordinates + `CalendarView.tsx` °C/°F unit formatting) and live FX rate fetching (`currencyService.ts` via Open ER-API + Frankfurter fallback, wired into `SettingsContext.tsx` & `useCurrency.ts`).
+  - Verified full logged-in Playwright QA flow (Signup → Onboarding → Create Trip → Itinerary Builder/View → Print Dossier → Public Share → Budget → Calendar Live Weather → Wishlist → Settings Pro Billing & Password check + 390px mobile overflow checks) and cleaned up test records.
 ## Recent meaningful changes
 - 2026-12-12 — Hardened mobile responsiveness across viewports (320px–430px): added `viewport-fit=cover`, `.pb-safe` / `.no-scrollbar` / `overflow-x: clip`, mobile hamburger drawer in `MarketingNavbar.tsx`, mobile bell + full route dropdown in `TopNavbar.tsx`, `BottomNav` + mobile stops bar in `ItineraryLayout.tsx`, mobile-safe `DialogContent`, tap-to-inspect agenda in `CalendarView.tsx`, non-clipping hero in `ItineraryView.tsx`, and touch-accessible actions in `SortableActivity.tsx`, `DestinationDrawer.tsx`, and `ActivityDetailSheet.tsx`.
 - 2026-12-12 — Upgraded internal app UI (`Notifications.tsx`, `NotificationItem.tsx`, `CalendarView.tsx`, `ExploreActivities.tsx`, `Wishlist.tsx`, `Settings.tsx`) to match the Travel Atelier aesthetic with `.bg-topo-pattern` editorial header banners, semantic Lucide icon medallions, animated `layoutId` filter/view pills, and touch-accessible row actions.

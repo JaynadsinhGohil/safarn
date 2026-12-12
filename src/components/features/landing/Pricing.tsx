@@ -3,13 +3,18 @@ import { PageContainer } from '@/components/layout/PageContainer';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Check, IndianRupee, Sparkles } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { AnimatedCounter, ATELIER_EASE, EditorialReveal } from '@/components/shared/MotionPrimitives';
+import { ProCheckoutDialog } from '@/components/features/billing/ProCheckoutDialog';
+import { useAuth } from '@/context/AuthContext';
 import { cn } from '@/lib/utils';
 
 export function Pricing() {
   const [annual, setAnnual] = useState(true);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
   const proPrice = annual ? 399 : 499;
 
   return (
@@ -157,14 +162,30 @@ export function Pricing() {
                     </li>
                   ))}
                 </ul>
-                <Button variant="default" className="w-full h-12 shadow-lg" asChild>
-                  <Link to="/signup">Upgrade to Pro</Link>
+                <Button
+                  variant="default"
+                  className="w-full h-12 shadow-lg"
+                  onClick={() => {
+                    if (isAuthenticated) {
+                      setCheckoutOpen(true);
+                    } else {
+                      navigate(`/signup?plan=pro&cycle=${annual ? 'annual' : 'monthly'}`);
+                    }
+                  }}
+                >
+                  Upgrade to Pro
                 </Button>
               </CardContent>
             </Card>
           </motion.div>
         </div>
       </PageContainer>
+
+      <ProCheckoutDialog
+        open={checkoutOpen}
+        onOpenChange={setCheckoutOpen}
+        defaultCycle={annual ? 'annual' : 'monthly'}
+      />
     </section>
   );
 }

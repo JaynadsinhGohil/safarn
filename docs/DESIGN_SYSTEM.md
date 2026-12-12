@@ -1,6 +1,6 @@
 # Design System — Safarn (GlobeTrotter)
 
-Last updated: 2026-12-11
+Last updated: 2026-12-12
 
 ## Visual direction
 - Brand personality: Editorial luxury travel atelier — calm, tactile, cartographic, and refined.
@@ -74,6 +74,10 @@ Last updated: 2026-12-11
 - Surface Textures (`src/index.css`):
   - `.bg-topo-pattern` (adaptive light/dark SVG topographic contour lines)
   - `.glass`, `.glass-card`, `.text-gradient-atelier`, `.boarding-perforation`
+- Print-to-PDF Dossier (`src/index.css`, `ItineraryView.tsx`, `ItineraryLayout.tsx`, `SharedItinerary.tsx`):
+  - Dedicated `@media print` A4 stylesheet (`@page { size: A4; margin: 14mm; }`) with light-forced high-contrast surfaces, hidden nav/toolbar chrome (`print:hidden`), `print:break-inside-avoid` day blocks, and print-only Dossier header bar.
+- Pro Membership Checkout Modal (`ProCheckoutDialog.tsx`):
+  - Cycle selector (`Annual` 20% savings badge vs `Monthly`) + dual Razorpay/Stripe gateway cards synced with Settings Billing tab and `Pricing.tsx`.
 
 ## Radius, borders and elevation
 - Radius scale: `--radius: 1rem` (16px), pills `rounded-full`, editorial showcase cards `rounded-3xl`, buttons `rounded-full`

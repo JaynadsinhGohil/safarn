@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,6 +29,9 @@ export function SignupForm() {
   const { signup } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const planIntent = searchParams.get('plan');
+  const cycleIntent = searchParams.get('cycle') === 'monthly' ? 'monthly' : 'annual';
 
   const { register, handleSubmit, formState: { errors }, watch, setValue } = useForm<z.infer<typeof signupSchema>>({
     resolver: zodResolver(signupSchema),
@@ -50,8 +53,11 @@ export function SignupForm() {
         title: 'Account created!',
         description: "Welcome to Safarn. Let's start planning.",
       });
-      // Redirect to dashboard instead of onboarding (as per requirement)
-      navigate('/dashboard');
+      if (planIntent === 'pro') {
+        navigate(`/settings?tab=billing&upgrade=1&cycle=${cycleIntent}`);
+      } else {
+        navigate('/dashboard');
+      }
     } catch (error: any) {
       const message = error?.message || 'Something went wrong.';
       toast({

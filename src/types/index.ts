@@ -171,6 +171,30 @@ export interface UserSettings {
     budgetAlerts: boolean;
     productUpdates: boolean;
   };
+  travelPreferences?: {
+    travelStyle?: string;
+    companionType?: string;
+    budgetTier?: string;
+  };
+}
+
+export type PlanId = 'explorer' | 'pro';
+export type BillingCycle = 'monthly' | 'annual';
+export type BillingProvider = 'razorpay' | 'stripe';
+export type SubscriptionStatus = 'active' | 'trialing' | 'past_due' | 'canceled' | 'pending_checkout';
+
+export interface SubscriptionInfo {
+  planId: PlanId;
+  billingCycle: BillingCycle;
+  status: SubscriptionStatus;
+  provider: BillingProvider | null;
+  providerCustomerId?: string;
+  providerSubscriptionId?: string;
+  amountINR: number;
+  currency: string;
+  currentPeriodEnd?: string;
+  cancelAtPeriodEnd: boolean;
+  isSandbox?: boolean;
 }
 
 export interface WishlistState {

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { useTrip } from '@/context/TripContext';
+import { useSettings } from '@/context/SettingsContext';
 import { weatherService } from '@/services/weatherService';
 import { EditorialReveal } from '@/components/shared/MotionPrimitives';
 import { Button } from '@/components/ui/button';
@@ -24,26 +25,43 @@ function WeatherIcon({ condition }: { condition: WeatherDay['condition'] }) {
 
 export function CalendarView() {
   const { trips } = useTrip();
+  const { settings } = useSettings();
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [view, setView] = useState<ViewMode>('month');
   const [selectedTripId, setSelectedTripId] = useState<string>('all');
   const [weather, setWeather] = useState<WeatherDay[]>([]);
+  const [isLiveWeather, setIsLiveWeather] = useState(false);
 
-  // Get all days from all (or selected) trips
+  const formatTemp = (celsius: number) =>
+    settings.units === 'imperial' ? `${Math.round((celsius * 9) / 5 + 32)}°F` : `${celsius}°C`;
+
   const filteredTrips = selectedTripId === 'all' ? trips : trips.filter(t => t.id === selectedTripId);
+  const firstCity = filteredTrips[0]?.cities?.[0];
+  const firstCityDestId = firstCity?.destinationId;
+  const firstCityName = firstCity?.name;
 
   const allDays: (ItineraryDay & { trip: Trip })[] = filteredTrips.flatMap(trip =>
     (trip.days ?? []).map(day => ({ ...day, trip }))
   );
 
-  // Get weather for the first destination of the selected/first trip
+  // Get live Open-Meteo weather for the first destination of the selected/first trip
   useEffect(() => {
-    const targetTrip = filteredTrips[0];
-    if (targetTrip?.cities?.[0]?.destinationId) {
-      weatherService.getForDestination(targetTrip.cities[0].destinationId).then(setWeather);
-    }
-  }, [selectedTripId, trips]);
+    if (!firstCityDestId && !firstCityName) return;
+    let active = true;
+    weatherService
+      .getForecast({ destinationId: firstCityDestId, cityName: firstCityName })
+      .then(({ days, isLive }) => {
+        if (!active) return;
+        setWeather(days);
+        setIsLiveWeather(isLive);
+      });
+    return () => {
+      active = false;
+    };
+  }, [firstCityDestId, firstCityName]);
+
+  const activeWeather = firstCity ? weather : [];
 
   // Month grid days
   const monthStart = startOfMonth(currentMonth);
@@ -52,7 +70,7 @@ export function CalendarView() {
   const startPadding = getDay(monthStart); // 0=Sunday
 
   const getDayEvents = (date: Date) => allDays.filter(d => isSameDay(parseISO(d.date), date));
-  const getWeatherForDate = (date: Date) => weather.find(w => isSameDay(parseISO(w.date), date));
+  const getWeatherForDate = (date: Date) => activeWeather.find(w => isSameDay(parseISO(w.date), date));
 
   return (
     <PageContainer maxWidth="wide" className="py-8 pb-24 space-y-8">
@@ -66,8 +84,14 @@ export function CalendarView() {
               <span>Timeline Atelier</span>
             </div>
             <h1 className="font-heading text-3xl md:text-4xl font-bold">Trip Calendar</h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Visualize every city stay, daily activity, and forecast at a glance.
+            <p className="text-sm text-muted-foreground mt-1 flex flex-wrap items-center gap-2">
+              <span>Visualize every city stay, daily activity, and forecast at a glance.</span>
+              {activeWeather.length > 0 && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-background/80 border border-border/50 text-foreground">
+                  <Sun className="w-3 h-3 text-amber-500" />
+                  {isLiveWeather ? 'Live Open-Meteo Forecast' : 'Seasonal Forecast'}
+                </span>
+              )}
             </p>
           </div>
           <div className="flex gap-2.5 items-center flex-wrap">
@@ -184,7 +208,7 @@ export function CalendarView() {
                       </span>
                       {w && <span className="hidden sm:inline-flex"><WeatherIcon condition={w.condition} /></span>}
                     </div>
-                    {w && <p className="hidden sm:block text-[10px] text-muted-foreground mb-1">{w.high}°/{w.low}°</p>}
+                    {w && <p className="hidden sm:block text-[10px] text-muted-foreground mb-1">{formatTemp(w.high)} / {formatTemp(w.low)}</p>}
 
                     {/* Mobile compact event dots */}
                     {events.length > 0 && (
@@ -233,7 +257,7 @@ export function CalendarView() {
                   {selectedWeather && (
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container text-xs font-medium">
                       <WeatherIcon condition={selectedWeather.condition} />
-                      {selectedWeather.high}° / {selectedWeather.low}°
+                      {formatTemp(selectedWeather.high)} / {formatTemp(selectedWeather.low)} · {selectedWeather.description}
                     </span>
                   )}
                 </div>
@@ -295,7 +319,7 @@ export function CalendarView() {
               </div>
               <div className="divide-y divide-border/30">
                 {(trip.days ?? []).map(day => {
-                  const w = weather.find(ww => isSameDay(parseISO(ww.date), parseISO(day.date)));
+                  const w = activeWeather.find(ww => isSameDay(parseISO(ww.date), parseISO(day.date)));
                   const cityStop = trip.cities.find(c => c.id === day.cityId);
                   return (
                     <div key={day.id} className="p-4 flex gap-4">
@@ -305,7 +329,7 @@ export function CalendarView() {
                         {w && (
                           <div className="flex items-center justify-center gap-0.5 mt-1">
                             <WeatherIcon condition={w.condition} />
-                            <span className="text-[10px] text-muted-foreground">{w.high}°</span>
+                            <span className="text-[10px] text-muted-foreground">{formatTemp(w.high)}</span>
                           </div>
                         )}
                       </div>

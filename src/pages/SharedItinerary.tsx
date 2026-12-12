@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { format, parseISO } from 'date-fns';
 import { calculateNights, calculateDays } from '@/lib/dateUtils';
 import {
-  MapPin, Calendar, Users, Share2, Copy, Clock, Globe, ExternalLink
+  MapPin, Calendar, Users, Share2, Copy, Clock, Globe, ExternalLink, Printer
 } from 'lucide-react';
 import type { Trip } from '@/types';
 import { useToast } from '@/hooks/use-toast';
@@ -94,16 +94,28 @@ export function SharedItinerary() {
   const nights = calculateNights(trip.startDate, trip.endDate);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background print:bg-white print:text-slate-900">
       {/* Header bar */}
-      <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-xl border-b border-border/50 px-4 py-3">
-        <div className="max-w-3xl mx-auto flex items-center justify-between">
+      <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-xl border-b border-border/50 px-4 py-3 print:hidden">
+        <div className="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-2">
           <Link to="/" className="flex items-center gap-2">
             <div className="w-7 h-7 rounded-lg bg-primary flex items-center justify-center text-primary-foreground font-bold text-sm">S</div>
             <span className="font-heading font-bold text-primary">Safarn</span>
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs text-muted-foreground bg-surface-container px-2 py-1 rounded-full">Read-only</span>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                const prev = document.title;
+                document.title = `Safarn - ${trip.name}`;
+                window.print();
+                window.setTimeout(() => { document.title = prev; }, 400);
+              }}
+            >
+              <Printer className="w-3.5 h-3.5 mr-1.5" /> PDF
+            </Button>
             <Button size="sm" variant="outline" onClick={handleCopy}>
               <Copy className="w-3.5 h-3.5 mr-1.5" /> Copy Link
             </Button>
@@ -141,7 +153,7 @@ export function SharedItinerary() {
         </div>
 
         {/* Sharing actions */}
-        <div className="flex flex-wrap gap-2 mb-8 p-4 bg-surface rounded-xl border border-border/40">
+        <div className="flex flex-wrap gap-2 mb-8 p-4 bg-surface rounded-xl border border-border/40 print:hidden">
           <p className="w-full text-sm font-medium mb-1">Share this itinerary</p>
           <Button variant="outline" size="sm" onClick={handleCopy}><Copy className="w-3.5 h-3.5 mr-1.5" />Copy Link</Button>
           <a
@@ -167,7 +179,7 @@ export function SharedItinerary() {
           {days.map(day => {
             const cityStop = trip.cities.find(c => c.id === day.cityId);
             return (
-              <div key={day.id} className="bg-surface rounded-2xl border border-border/40 overflow-hidden">
+              <div key={day.id} className="bg-surface rounded-2xl border border-border/40 overflow-hidden print:break-inside-avoid">
                 <div className="flex items-center justify-between p-5 border-b border-border/40 bg-surface-container/30">
                   <div>
                     <p className="font-heading font-bold">Day {day.dayNumber}</p>

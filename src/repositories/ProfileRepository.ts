@@ -14,9 +14,9 @@ export class ProfileRepository {
       .from('profiles')
       .select('*')
       .eq('id', userId)
-      .single();
+      .maybeSingle();
 
-    if (error && error.code !== 'PGRST116') throw error; // PGRST116 is no rows returned
+    if (error) throw error;
     return data;
   }
 
@@ -30,10 +30,10 @@ export class ProfileRepository {
       return existing;
     }
 
-    // If not, create it
+    // If not, create or return idempotently to avoid concurrent insert races
     const { data, error } = await supabase
       .from('profiles')
-      .insert(profile)
+      .upsert(profile, { onConflict: 'id' })
       .select()
       .single();
 
@@ -45,10 +45,12 @@ export class ProfileRepository {
    * Updates a user profile.
    */
   static async updateProfile(userId: string, updates: ProfileUpdate): Promise<ProfileRow> {
+    if (Object.keys(updates).length === 0) {
+      return this.createProfile({ id: userId });
+    }
     const { data, error } = await supabase
       .from('profiles')
-      .update(updates)
-      .eq('id', userId)
+      .upsert({ id: userId, ...updates }, { onConflict: 'id' })
       .select()
       .single();
 

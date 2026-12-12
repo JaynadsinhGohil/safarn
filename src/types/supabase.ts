@@ -358,6 +358,64 @@ export interface Database {
           }
         ]
       }
+      subscriptions: {
+        Row: {
+          id: string
+          user_id: string
+          plan_id: string
+          billing_cycle: string
+          status: string
+          provider: string | null
+          provider_customer_id: string | null
+          provider_subscription_id: string | null
+          amount_inr: number
+          currency: string
+          current_period_end: string | null
+          cancel_at_period_end: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          plan_id?: string
+          billing_cycle?: string
+          status?: string
+          provider?: string | null
+          provider_customer_id?: string | null
+          provider_subscription_id?: string | null
+          amount_inr?: number
+          currency?: string
+          current_period_end?: string | null
+          cancel_at_period_end?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          plan_id?: string
+          billing_cycle?: string
+          status?: string
+          provider?: string | null
+          provider_customer_id?: string | null
+          provider_subscription_id?: string | null
+          amount_inr?: number
+          currency?: string
+          current_period_end?: string | null
+          cancel_at_period_end?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'subscriptions_user_id_fkey'
+            columns: ['user_id']
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          }
+        ]
+      }
       travel_segments: {
         Row: {
           id: string
@@ -589,7 +647,11 @@ export interface Database {
           activity_alerts: boolean
           budget_alerts: boolean
           product_updates: boolean
+          travel_style: string | null
+          companion_type: string | null
+          budget_tier: string | null
           created_at: string
+          updated_at: string
         }
         Insert: {
           id?: string
@@ -601,7 +663,11 @@ export interface Database {
           activity_alerts?: boolean
           budget_alerts?: boolean
           product_updates?: boolean
+          travel_style?: string | null
+          companion_type?: string | null
+          budget_tier?: string | null
           created_at?: string
+          updated_at?: string
         }
         Update: {
           id?: string
@@ -613,7 +679,11 @@ export interface Database {
           activity_alerts?: boolean
           budget_alerts?: boolean
           product_updates?: boolean
+          travel_style?: string | null
+          companion_type?: string | null
+          budget_tier?: string | null
           created_at?: string
+          updated_at?: string
         }
         Relationships: [
           {

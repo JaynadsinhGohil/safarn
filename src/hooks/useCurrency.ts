@@ -4,14 +4,17 @@ import type { Currency } from '@/types';
 
 /**
  * useCurrency — the single hook for all currency formatting in the app.
- * All components must use this hook rather than formatting amounts inline.
+ * Automatically reacts to both user currency selection and live FX rate refreshes.
  */
 export function useCurrency() {
-  const { currency, setCurrency } = useSettings();
+  const { currency, setCurrency, fxVersion, fxStatus, refreshFxRates } = useSettings();
+  void fxVersion;
 
   return {
     currency,
     setCurrency,
+    fxStatus,
+    refreshFxRates,
     /** Format an amount already in the current currency */
     format: (amount: number) => currencyService.format(amount, currency),
     /** Format an amount that is stored in INR, converting to current currency */

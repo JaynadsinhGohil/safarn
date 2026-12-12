@@ -59,12 +59,12 @@ export function OnboardingFlow() {
     setPreferences(prev => ({ ...prev, [stepId]: optionId }));
   };
 
-  const handleNext = () => {
+  const handleNext = async () => {
     if (currentStep < ONBOARDING_STEPS.length - 1) {
       setCurrentStep(prev => prev + 1);
     } else {
-      // Finish onboarding
-      updateProfile({ preferences });
+      // Finish onboarding and persist traveler preferences
+      await updateProfile({ preferences });
       toast({
         title: "Profile setup complete!",
         description: "We've personalized your Safarn experience.",

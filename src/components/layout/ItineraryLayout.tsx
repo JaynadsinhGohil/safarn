@@ -29,10 +29,10 @@ export function ItineraryLayout() {
   };
 
   return (
-    <div className="min-h-screen md:h-screen w-full bg-background text-foreground flex flex-col md:overflow-hidden">
+    <div className="min-h-screen md:h-screen w-full bg-background text-foreground flex flex-col md:overflow-hidden print:h-auto print:overflow-visible print:bg-white print:text-black">
       <TopNavbar />
 
-      <div className="flex flex-1 flex-col md:flex-row pt-16 md:pt-20 md:overflow-hidden relative">
+      <div className="flex flex-1 flex-col md:flex-row pt-16 md:pt-20 md:overflow-hidden relative print:pt-0 print:overflow-visible print:block">
         {/* Mobile Trip Stops Quick-Jump Bar */}
         {activeTrip && activeTrip.cities.length > 0 && (
           <div className="md:hidden bg-surface-container-low/90 backdrop-blur-md border-b border-border/40 px-3 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar print:hidden">
@@ -57,7 +57,7 @@ export function ItineraryLayout() {
         {/* Contextual Left Panel (Desktop only) */}
         <aside
           className={cn(
-            "hidden md:flex flex-col bg-surface-container-low border-r border-border/40 transition-all duration-300 relative z-10",
+            "hidden md:flex flex-col bg-surface-container-low border-r border-border/40 transition-all duration-300 relative z-10 print:hidden",
             panelOpen ? "w-80" : "w-16"
           )}
         >
@@ -149,7 +149,7 @@ export function ItineraryLayout() {
         </aside>
 
         {/* Main Builder Workspace */}
-        <main className="flex-1 md:h-full overflow-y-auto bg-background relative z-0 pb-20 md:pb-0">
+        <main className="flex-1 md:h-full overflow-y-auto bg-background relative z-0 pb-20 md:pb-0 print:h-auto print:overflow-visible print:pb-0 print:bg-white">
           <Outlet />
         </main>
       </div>
