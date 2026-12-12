@@ -21,7 +21,7 @@ Last updated: 2026-12-11
 - Routing approach: Client-side `BrowserRouter` in `src/App.tsx` split into `PublicLayout` (`/`), standalone Auth/Onboarding (`/login`, `/signup`, `/forgot-password`, `/reset-password`, `/onboarding`), public `/share/:shareId`, `ProtectedRoute` + `AppLayout` (`/dashboard`, `/explore`, `/trips`, `/budget`, `/calendar`, `/notifications`, `/settings`, `/wishlist`), and `ItineraryLayout` (`/trips/:id/edit`, `/trips/:id/itinerary/view`).
 - Data/API approach: Service & repository layers (`src/services/*`, `src/repositories/*`) backed by Supabase (`@supabase/supabase-js`) with mock travel catalogs (`src/data/mock/*`).
 - Authentication: Supabase Auth via `AuthContext` (`src/context/AuthContext.tsx`) + `ProtectedRoute`.
-- Deployment: Vite SPA (`npm run build` -> `dist/`).
+- Deployment: Vite SPA (`npm run build` -> `dist/`), deployed to Vercel project `safarn` (`prj_kgA2QnRMjBKiAl8UrjEhHg2DrT2X`) linked to GitHub `JaynadsinhGohil/safarn` (`main`) with `vercel.json` SPA rewrites (`https://safarn.vercel.app`).
 - Important directories: `src/components/ui`, `src/components/shared`, `src/components/layout`, `src/components/features/*`, `src/pages`, `src/context`, `src/services`, `src/repositories`, `src/data/mock`.
 
 ## Components and patterns
