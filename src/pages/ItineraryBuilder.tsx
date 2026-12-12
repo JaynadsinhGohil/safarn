@@ -391,22 +391,22 @@ export function ItineraryBuilder() {
   return (
     <div className="flex flex-col h-full bg-background relative">
       {/* Builder Toolbar */}
-      <div className="sticky top-0 z-40 bg-background/90 backdrop-blur-md border-b border-border/40 px-4 py-3 flex items-center justify-between gap-4">
-        <div>
-          <h2 className="font-heading font-semibold text-lg flex items-center gap-2 group cursor-pointer" onClick={openEditTrip}>
-            {activeTrip.name}
-            <Edit2 className="w-3 h-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+      <div className="sticky top-0 z-30 bg-background/90 backdrop-blur-md border-b border-border/40 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-heading font-semibold text-base sm:text-lg flex items-center gap-2 group cursor-pointer truncate" onClick={openEditTrip}>
+            <span className="truncate">{activeTrip.name}</span>
+            <Edit2 className="w-3 h-3 text-muted-foreground opacity-60 md:opacity-0 md:group-hover:opacity-100 transition-opacity shrink-0" />
           </h2>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-muted-foreground truncate">
             {format(parseISO(activeTrip.startDate), 'MMM d')} – {format(parseISO(activeTrip.endDate), 'MMM d, yyyy')} • {durationSummary.label} • {activeTrip.cities.length} Stop{activeTrip.cities.length !== 1 ? 's' : ''} • {activeTrip.travelers} Traveler{activeTrip.travelers !== 1 ? 's' : ''}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {saving && <span className="text-xs text-muted-foreground mr-2 hidden md:inline">Autosaving...</span>}
-          <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={undo} disabled={!canUndo}><Undo className="w-4 h-4" /></Button>
-          <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={redo} disabled={!canRedo}><Redo className="w-4 h-4" /></Button>
-          <Button size="sm" className="ml-2 shadow-md shrink-0" onClick={() => setShowAddCity(true)}>
-            <Plus className="w-4 h-4 mr-2 shrink-0" /> Add City
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {saving && <span className="text-xs text-muted-foreground mr-1 hidden md:inline">Autosaving...</span>}
+          <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" aria-label="Undo" onClick={undo} disabled={!canUndo}><Undo className="w-4 h-4" /></Button>
+          <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" aria-label="Redo" onClick={redo} disabled={!canRedo}><Redo className="w-4 h-4" /></Button>
+          <Button size="sm" className="ml-1 shadow-md shrink-0" onClick={() => setShowAddCity(true)}>
+            <Plus className="w-4 h-4 mr-1.5 shrink-0" /> Add City
           </Button>
         </div>
       </div>
@@ -427,7 +427,7 @@ export function ItineraryBuilder() {
                   <SortableCity key={city.id} city={city}>
                     <div id={`city-stop-${city.id}`} className="space-y-8 bg-background relative rounded-xl transition-colors scroll-mt-24">
                       {/* City Header */}
-                      <div className="flex flex-wrap items-end justify-between border-b border-border/40 pb-4 ml-8 lg:ml-0 gap-4">
+                      <div className="flex flex-wrap items-end justify-between border-b border-border/40 pb-4 pl-8 lg:pl-0 gap-3">
                         <div>
                           <h3 className="text-2xl font-heading font-bold text-primary">{city.name}</h3>
                           <div className="flex items-center gap-3 mt-1">
@@ -455,7 +455,7 @@ export function ItineraryBuilder() {
                       </div>
 
                       {/* Days in City */}
-                      <div className="space-y-6 ml-8 lg:ml-0">
+                      <div className="space-y-5 sm:space-y-6">
                         {activeTrip.days.filter(d => d.cityId === city.id).map((day, dayIdx, cityDays) => {
                           const isDepartureDay =
                             index === activeTrip.cities.length - 1 &&
@@ -506,7 +506,7 @@ export function ItineraryBuilder() {
 
                       {/* Travel Segment */}
                       {segment && nextCity && (
-                        <div className="relative flex items-center justify-center py-6 ml-8 lg:ml-0">
+                        <div className="relative flex items-center justify-center py-6">
                           <div className="absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-px bg-border/60 border-dashed" />
 
                           <DropdownMenu>
@@ -717,7 +717,7 @@ export function ItineraryBuilder() {
                   <label className="text-sm font-medium">Activity Name</label>
                   <Input value={customAct.title} onChange={e => setCustomAct({ ...customAct, title: e.target.value })} placeholder="E.g., Dinner at Local Restaurant" />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <label className="text-sm font-medium">Time</label>
                     <Input value={customAct.time} onChange={e => setCustomAct({ ...customAct, time: e.target.value })} placeholder="E.g., 7:00 PM" />

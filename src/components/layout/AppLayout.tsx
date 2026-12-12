@@ -8,7 +8,7 @@ export function AppLayout() {
       <TopNavbar />
       
       {/* Main content area */}
-      <main className="flex-1 w-full pt-20 pb-20 md:pb-0">
+      <main className="flex-1 w-full pt-16 md:pt-20 pb-20 md:pb-0">
         <Outlet />
       </main>
       

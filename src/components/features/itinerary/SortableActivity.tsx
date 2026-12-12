@@ -78,11 +78,23 @@ export function SortableActivity({ activity, onEdit, onDelete }: SortableActivit
         )}
       </div>
 
-      <div className="flex flex-col items-center justify-start gap-1 opacity-0 group-hover:opacity-100 transition-opacity px-1">
-        <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-foreground" onClick={() => onEdit(activity)}>
+      <div className="flex flex-col items-center justify-start gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity px-0.5 sm:px-1 shrink-0">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-7 w-7 text-muted-foreground hover:text-foreground"
+          onClick={() => onEdit(activity)}
+          aria-label={`Edit ${activity.title}`}
+        >
           <Edit2 className="w-3.5 h-3.5" />
         </Button>
-        <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => onDelete(activity.id)}>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-7 w-7 text-muted-foreground hover:text-destructive"
+          onClick={() => onDelete(activity.id)}
+          aria-label={`Delete ${activity.title}`}
+        >
           <Trash2 className="w-3.5 h-3.5" />
         </Button>
       </div>

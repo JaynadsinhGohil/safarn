@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { X, Heart, MapPin, Clock, Star, Plus, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useSettings } from '@/context/SettingsContext';
@@ -24,6 +24,15 @@ export function ActivityDetailSheet({ activity, onClose }: ActivityDetailSheetPr
   const { toast } = useToast();
   const navigate = useNavigate();
 
+  useEffect(() => {
+    if (!activity) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activity, onClose]);
+
   if (!activity) return null;
   const wishlisted = isActivityWishlisted(activity.id);
   const selectedTrip = trips.find(t => t.id === selectedTripId);
@@ -47,17 +56,29 @@ export function ActivityDetailSheet({ activity, onClose }: ActivityDetailSheetPr
   return (
     <>
       <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40" onClick={onClose} aria-hidden />
-      <div className="fixed inset-y-0 right-0 w-full max-w-lg bg-background z-50 flex flex-col shadow-2xl overflow-hidden">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={activity.name}
+        className="fixed inset-y-0 right-0 w-full max-w-lg bg-background z-50 flex flex-col shadow-2xl overflow-hidden"
+      >
         {/* Hero */}
-        <div className="relative h-56 shrink-0">
+        <div className="relative h-48 sm:h-56 shrink-0">
           <img src={activity.image} alt={activity.name} className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-          <button onClick={onClose} className="absolute top-4 right-4 w-9 h-9 bg-black/40 backdrop-blur-sm rounded-full flex items-center justify-center text-white hover:bg-black/60 transition-colors">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close activity details"
+            className="absolute top-4 right-4 w-9 h-9 bg-black/45 backdrop-blur-sm rounded-full flex items-center justify-center text-white hover:bg-black/65 transition-colors"
+          >
             <X className="w-5 h-5" />
           </button>
           <button
+            type="button"
             onClick={() => toggleActivityWishlist(activity.id)}
-            className={cn('absolute top-4 right-16 w-9 h-9 rounded-full flex items-center justify-center transition-all', wishlisted ? 'bg-red-500 text-white' : 'bg-black/40 backdrop-blur-sm text-white')}
+            aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+            className={cn('absolute top-4 right-16 w-9 h-9 rounded-full flex items-center justify-center transition-all', wishlisted ? 'bg-red-500 text-white' : 'bg-black/45 backdrop-blur-sm text-white')}
           >
             <Heart className={cn('w-4 h-4', wishlisted && 'fill-current')} />
           </button>
@@ -94,7 +115,7 @@ export function ActivityDetailSheet({ activity, onClose }: ActivityDetailSheetPr
         </div>
 
         {/* Footer */}
-        <div className="p-5 border-t border-border/50 bg-background shrink-0 space-y-3">
+        <div className="p-4 sm:p-5 pb-safe border-t border-border/50 bg-background shrink-0 space-y-3">
           {addingToTrip ? (
             <div className="space-y-3">
               <p className="text-sm font-medium">Select a trip:</p>
@@ -138,15 +159,15 @@ export function ActivityDetailSheet({ activity, onClose }: ActivityDetailSheetPr
               </div>
             </div>
           ) : (
-            <div className="flex gap-3">
-              <Button variant="outline" onClick={() => toggleActivityWishlist(activity.id)} className={cn('flex-1', wishlisted && 'text-red-500')}>
-                <Heart className={cn('w-4 h-4 mr-2', wishlisted && 'fill-current')} /> {wishlisted ? 'Saved' : 'Save'}
+            <div className="flex flex-wrap sm:flex-nowrap gap-2.5 sm:gap-3">
+              <Button variant="outline" size="sm" onClick={() => toggleActivityWishlist(activity.id)} className={cn('flex-1 min-w-[90px] sm:h-10', wishlisted && 'text-red-500')}>
+                <Heart className={cn('w-4 h-4 mr-1.5', wishlisted && 'fill-current')} /> {wishlisted ? 'Saved' : 'Save'}
               </Button>
-              <Button variant="secondary" asChild className="flex-1 bg-surface-container hover:bg-surface-container/80">
+              <Button variant="secondary" size="sm" asChild className="flex-1 min-w-[90px] sm:h-10 bg-surface-container hover:bg-surface-container/80">
                 <Link to={`/explore/activity/${activity.id}`}>Details</Link>
               </Button>
-              <Button className="flex-1" onClick={() => setAddingToTrip(true)}>
-                <Plus className="w-4 h-4 mr-2" /> Add
+              <Button size="sm" className="w-full sm:w-auto sm:flex-1 sm:h-10" onClick={() => setAddingToTrip(true)}>
+                <Plus className="w-4 h-4 mr-1.5" /> Add to Trip
               </Button>
             </div>
           )}

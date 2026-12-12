@@ -30,6 +30,15 @@ export function DestinationDrawer({ destination, onClose }: DestinationDrawerPro
     exploreService.getActivitiesForDestination(destination.id).then(setActivities);
   }, [destination]);
 
+  useEffect(() => {
+    if (!destination) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [destination, onClose]);
+
   if (!destination) return null;
 
   const wishlisted = isDestinationWishlisted(destination.id);
@@ -57,19 +66,31 @@ export function DestinationDrawer({ destination, onClose }: DestinationDrawerPro
       <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40" onClick={onClose} aria-hidden />
       
       {/* Sheet */}
-      <div className="fixed inset-y-0 right-0 w-full max-w-2xl bg-background z-50 flex flex-col shadow-2xl overflow-hidden">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={destination.name}
+        className="fixed inset-y-0 right-0 w-full max-w-2xl bg-background z-50 flex flex-col shadow-2xl overflow-hidden"
+      >
         {/* Hero */}
-        <div className="relative h-72 shrink-0">
+        <div className="relative h-52 sm:h-72 shrink-0">
           <img src={destination.image} alt={destination.name} className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
           
-          <button onClick={onClose} className="absolute top-4 right-4 w-9 h-9 bg-black/40 backdrop-blur-sm rounded-full flex items-center justify-center text-white hover:bg-black/60 transition-colors">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close destination details"
+            className="absolute top-4 right-4 w-9 h-9 bg-black/45 backdrop-blur-sm rounded-full flex items-center justify-center text-white hover:bg-black/65 transition-colors"
+          >
             <X className="w-5 h-5" />
           </button>
           
           <button
+            type="button"
             onClick={() => toggleDestinationWishlist(destination.id)}
-            className={cn('absolute top-4 right-16 w-9 h-9 rounded-full flex items-center justify-center transition-all', wishlisted ? 'bg-red-500 text-white' : 'bg-black/40 backdrop-blur-sm text-white hover:bg-red-500')}
+            aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+            className={cn('absolute top-4 right-16 w-9 h-9 rounded-full flex items-center justify-center transition-all', wishlisted ? 'bg-red-500 text-white' : 'bg-black/45 backdrop-blur-sm text-white hover:bg-red-500')}
           >
             <Heart className={cn('w-4 h-4', wishlisted && 'fill-current')} />
           </button>
@@ -84,9 +105,9 @@ export function DestinationDrawer({ destination, onClose }: DestinationDrawerPro
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
           {/* Stats row */}
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
             <div className="text-center p-3 bg-surface-container rounded-xl">
               <Clock className="w-5 h-5 text-primary mx-auto mb-1" />
               <p className="text-xs text-muted-foreground">Suggested</p>
@@ -143,7 +164,7 @@ export function DestinationDrawer({ destination, onClose }: DestinationDrawerPro
         </div>
 
         {/* Footer */}
-        <div className="p-5 border-t border-border/50 space-y-3 bg-background shrink-0">
+        <div className="p-4 sm:p-5 pb-safe border-t border-border/50 space-y-3 bg-background shrink-0">
           {addingToTrip ? (
             <div className="space-y-3">
               <p className="text-sm font-medium">Select a trip to add {destination.name}:</p>
@@ -170,16 +191,16 @@ export function DestinationDrawer({ destination, onClose }: DestinationDrawerPro
               </div>
             </div>
           ) : (
-            <div className="flex gap-3">
-              <Button variant="outline" onClick={() => toggleDestinationWishlist(destination.id)} className={cn('flex-1', wishlisted && 'text-red-500 border-red-200')}>
-                <Heart className={cn('w-4 h-4 mr-2', wishlisted && 'fill-current')} />
-                {wishlisted ? 'Wishlisted' : 'Save'}
+            <div className="flex flex-wrap sm:flex-nowrap gap-2.5 sm:gap-3">
+              <Button variant="outline" size="sm" onClick={() => toggleDestinationWishlist(destination.id)} className={cn('flex-1 min-w-[90px] sm:h-10', wishlisted && 'text-red-500 border-red-200')}>
+                <Heart className={cn('w-4 h-4 mr-1.5', wishlisted && 'fill-current')} />
+                {wishlisted ? 'Saved' : 'Save'}
               </Button>
-              <Button variant="secondary" asChild className="flex-1 bg-surface-container hover:bg-surface-container/80">
+              <Button variant="secondary" size="sm" asChild className="flex-1 min-w-[90px] sm:h-10 bg-surface-container hover:bg-surface-container/80">
                 <Link to={`/explore/destination/${destination.id}`}>Details</Link>
               </Button>
-              <Button className="flex-2 flex-1" onClick={() => setAddingToTrip(true)}>
-                <Plus className="w-4 h-4 mr-2" /> Add
+              <Button size="sm" className="w-full sm:w-auto sm:flex-1 sm:h-10" onClick={() => setAddingToTrip(true)}>
+                <Plus className="w-4 h-4 mr-1.5" /> Add to Trip
               </Button>
             </div>
           )}

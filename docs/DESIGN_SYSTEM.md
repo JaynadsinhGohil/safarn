@@ -66,6 +66,11 @@ Last updated: 2026-12-11
 - Internal Atelier Pages (`Notifications.tsx`, `NotificationItem.tsx`, `CalendarView.tsx`, `ExploreActivities.tsx`, `Wishlist.tsx`, `Settings.tsx`):
   - Consistent `.bg-topo-pattern` rounded-3xl header banners across every internal workspace view
   - Semantic Lucide icon medallions & category badges on notifications (replacing raw emojis) with `layoutId` filter pills and touch-accessible actions
+- Mobile Responsiveness (`320px+` & iOS/Android safe areas):
+  - `viewport-fit=cover` in `index.html`, `.pb-safe`, `.no-scrollbar`, and `overflow-x: clip` in `src/index.css`
+  - `DialogContent` uses `w-[calc(100%-1.5rem)] rounded-2xl max-h-[90dvh] overflow-y-auto`
+  - `MarketingNavbar` mobile drawer menu, `TopNavbar` mobile bell + full dropdown routes, `ItineraryLayout` mobile stops quick-jump strip + `BottomNav`
+  - Touch-accessible actions (`opacity-100 md:opacity-0 md:group-hover:opacity-100`) and `CalendarView` compact mobile dot cells + Selected Date Agenda card
 - Surface Textures (`src/index.css`):
   - `.bg-topo-pattern` (adaptive light/dark SVG topographic contour lines)
   - `.glass`, `.glass-card`, `.text-gradient-atelier`, `.boarding-perforation`

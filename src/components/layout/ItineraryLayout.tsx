@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { TopNavbar } from './TopNavbar';
+import { BottomNav } from './BottomNav';
 import { ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -28,10 +29,31 @@ export function ItineraryLayout() {
   };
 
   return (
-    <div className="h-screen w-full bg-background text-foreground flex flex-col overflow-hidden">
+    <div className="min-h-screen md:h-screen w-full bg-background text-foreground flex flex-col md:overflow-hidden">
       <TopNavbar />
 
-      <div className="flex flex-1 pt-20 overflow-hidden relative">
+      <div className="flex flex-1 flex-col md:flex-row pt-16 md:pt-20 md:overflow-hidden relative">
+        {/* Mobile Trip Stops Quick-Jump Bar */}
+        {activeTrip && activeTrip.cities.length > 0 && (
+          <div className="md:hidden bg-surface-container-low/90 backdrop-blur-md border-b border-border/40 px-3 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar print:hidden">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground shrink-0 pr-1">
+              Stops
+            </span>
+            {activeTrip.cities.map((city, idx) => (
+              <button
+                key={city.id}
+                type="button"
+                onClick={() => scrollToCity(city.id)}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-background border border-border/50 text-xs font-medium shrink-0 hover:border-primary/50 transition-colors"
+              >
+                <span className="text-primary font-semibold">{idx + 1}.</span>
+                <span className="truncate max-w-[120px]">{city.name}</span>
+                <span className="text-[10px] text-muted-foreground">({city.nights}n)</span>
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* Contextual Left Panel (Desktop only) */}
         <aside
           className={cn(
@@ -52,6 +74,7 @@ export function ItineraryLayout() {
               variant="ghost"
               size="icon"
               onClick={() => setPanelOpen(!panelOpen)}
+              aria-label={panelOpen ? 'Collapse stops panel' : 'Expand stops panel'}
               className={cn("shrink-0", !panelOpen && "mx-auto")}
             >
               {panelOpen ? <ChevronLeft className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
@@ -126,10 +149,12 @@ export function ItineraryLayout() {
         </aside>
 
         {/* Main Builder Workspace */}
-        <main className="flex-1 h-full overflow-y-auto bg-background relative z-0">
+        <main className="flex-1 md:h-full overflow-y-auto bg-background relative z-0 pb-20 md:pb-0">
           <Outlet />
         </main>
       </div>
+
+      <BottomNav />
     </div>
   );
 }

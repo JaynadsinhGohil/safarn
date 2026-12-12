@@ -25,6 +25,7 @@ function WeatherIcon({ condition }: { condition: WeatherDay['condition'] }) {
 export function CalendarView() {
   const { trips } = useTrip();
   const [currentMonth, setCurrentMonth] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [view, setView] = useState<ViewMode>('month');
   const [selectedTripId, setSelectedTripId] = useState<string>('all');
   const [weather, setWeather] = useState<WeatherDay[]>([]);
@@ -127,57 +128,155 @@ export function CalendarView() {
       )}
 
       {trips.length > 0 && view === 'month' && (
-        <div className="bg-surface rounded-3xl border border-border/40 shadow-sm overflow-hidden">
-          {/* Month nav */}
-          <div className="flex items-center justify-between p-5 border-b border-border/40">
-            <button onClick={() => setCurrentMonth(m => subMonths(m, 1))} className="p-2 hover:bg-surface-container rounded-xl transition-colors"><ChevronLeft className="w-5 h-5" /></button>
-            <h2 className="font-heading font-semibold text-xl">{format(currentMonth, 'MMMM yyyy')}</h2>
-            <button onClick={() => setCurrentMonth(m => addMonths(m, 1))} className="p-2 hover:bg-surface-container rounded-xl transition-colors"><ChevronRight className="w-5 h-5" /></button>
-          </div>
+        <div className="space-y-6">
+          <div className="bg-surface rounded-3xl border border-border/40 shadow-sm overflow-hidden">
+            {/* Month nav */}
+            <div className="flex items-center justify-between p-4 sm:p-5 border-b border-border/40">
+              <button onClick={() => setCurrentMonth(m => subMonths(m, 1))} aria-label="Previous month" className="p-2 hover:bg-surface-container rounded-xl transition-colors"><ChevronLeft className="w-5 h-5" /></button>
+              <h2 className="font-heading font-semibold text-lg sm:text-xl">{format(currentMonth, 'MMMM yyyy')}</h2>
+              <button onClick={() => setCurrentMonth(m => addMonths(m, 1))} aria-label="Next month" className="p-2 hover:bg-surface-container rounded-xl transition-colors"><ChevronRight className="w-5 h-5" /></button>
+            </div>
 
-          {/* Weekday headers */}
-          <div className="grid grid-cols-7 border-b border-border/40">
-            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => (
-              <div key={d} className="p-3 text-center text-xs font-medium text-muted-foreground">{d}</div>
-            ))}
-          </div>
-
-          {/* Days grid */}
-          <div className="grid grid-cols-7">
-            {/* Padding cells */}
-            {Array.from({ length: startPadding }).map((_, i) => (
-              <div key={`pad-${i}`} className="border-r border-b border-border/20 min-h-[90px] p-2 bg-surface-container/30" />
-            ))}
-            {daysInMonth.map((day, idx) => {
-              const events = getDayEvents(day);
-              const w = getWeatherForDate(day);
-              const isCurrentDay = isToday(day);
-              return (
-                <div
-                  key={idx}
-                  className={cn('border-r border-b border-border/20 min-h-[90px] p-2 transition-colors', isCurrentDay && 'bg-primary/5', !isSameMonth(day, currentMonth) && 'opacity-40')}
-                >
-                  <div className="flex items-center justify-between mb-1">
-                    <span className={cn('text-sm font-medium w-7 h-7 flex items-center justify-center rounded-full', isCurrentDay ? 'bg-primary text-primary-foreground' : 'text-foreground')}>{format(day, 'd')}</span>
-                    {w && <WeatherIcon condition={w.condition} />}
-                  </div>
-                  {/* Weather temp */}
-                  {w && <p className="text-[10px] text-muted-foreground mb-1">{w.high}°/{w.low}°</p>}
-                  {/* Events */}
-                  {events.slice(0, 2).map(ev => (
-                    <Link
-                      key={ev.id}
-                      to={`/trips/${ev.tripId}/edit`}
-                      className="block mb-0.5 px-1.5 py-0.5 bg-primary/15 text-primary text-[10px] rounded-md truncate hover:bg-primary/25 transition-colors"
-                    >
-                      {ev.trip.name}
-                    </Link>
-                  ))}
-                  {events.length > 2 && <p className="text-[10px] text-muted-foreground">+{events.length - 2} more</p>}
+            {/* Weekday headers */}
+            <div className="grid grid-cols-7 border-b border-border/40">
+              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => (
+                <div key={d} className="py-2.5 px-1 sm:p-3 text-center text-[11px] sm:text-xs font-medium text-muted-foreground">
+                  <span className="sm:hidden">{d[0]}</span>
+                  <span className="hidden sm:inline">{d}</span>
                 </div>
-              );
-            })}
+              ))}
+            </div>
+
+            {/* Days grid */}
+            <div className="grid grid-cols-7">
+              {/* Padding cells */}
+              {Array.from({ length: startPadding }).map((_, i) => (
+                <div key={`pad-${i}`} className="border-r border-b border-border/20 min-h-[58px] sm:min-h-[96px] p-1 sm:p-2 bg-surface-container/30" />
+              ))}
+              {daysInMonth.map((day, idx) => {
+                const events = getDayEvents(day);
+                const w = getWeatherForDate(day);
+                const isCurrentDay = isToday(day);
+                const isSelected = isSameDay(day, selectedDate);
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setSelectedDate(day)}
+                    className={cn(
+                      'text-left border-r border-b border-border/20 min-h-[58px] sm:min-h-[96px] p-1 sm:p-2 transition-colors flex flex-col items-stretch focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
+                      isSelected ? 'bg-primary/10' : isCurrentDay ? 'bg-primary/5' : 'hover:bg-surface-container/40',
+                      !isSameMonth(day, currentMonth) && 'opacity-40'
+                    )}
+                  >
+                    <div className="flex items-center justify-between mb-1">
+                      <span
+                        className={cn(
+                          'text-xs sm:text-sm font-medium w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center rounded-full',
+                          isSelected
+                            ? 'bg-primary text-primary-foreground shadow-sm'
+                            : isCurrentDay
+                            ? 'ring-1 ring-primary text-primary'
+                            : 'text-foreground'
+                        )}
+                      >
+                        {format(day, 'd')}
+                      </span>
+                      {w && <span className="hidden sm:inline-flex"><WeatherIcon condition={w.condition} /></span>}
+                    </div>
+                    {w && <p className="hidden sm:block text-[10px] text-muted-foreground mb-1">{w.high}°/{w.low}°</p>}
+
+                    {/* Mobile compact event dots */}
+                    {events.length > 0 && (
+                      <div className="sm:hidden flex items-center gap-0.5 mt-auto justify-center pb-0.5">
+                        {events.slice(0, 3).map(ev => (
+                          <span key={ev.id} className="w-1.5 h-1.5 rounded-full bg-primary" />
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Desktop/tablet trip pills */}
+                    <div className="hidden sm:block space-y-0.5">
+                      {events.slice(0, 2).map(ev => (
+                        <Link
+                          key={ev.id}
+                          to={`/trips/${ev.tripId}/edit`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="block px-1.5 py-0.5 bg-primary/15 text-primary text-[10px] rounded-md truncate hover:bg-primary/25 transition-colors"
+                        >
+                          {ev.trip.name}
+                        </Link>
+                      ))}
+                      {events.length > 2 && <p className="text-[10px] text-muted-foreground">+{events.length - 2} more</p>}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
+
+          {/* Selected Day Agenda Card (especially helpful on mobile) */}
+          {(() => {
+            const selectedEvents = getDayEvents(selectedDate);
+            const selectedWeather = getWeatherForDate(selectedDate);
+            return (
+              <div className="bg-surface rounded-3xl border border-border/40 p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                      Selected Date
+                    </p>
+                    <h3 className="font-heading text-lg font-bold">
+                      {format(selectedDate, 'EEEE, MMM d, yyyy')}
+                    </h3>
+                  </div>
+                  {selectedWeather && (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container text-xs font-medium">
+                      <WeatherIcon condition={selectedWeather.condition} />
+                      {selectedWeather.high}° / {selectedWeather.low}°
+                    </span>
+                  )}
+                </div>
+
+                {selectedEvents.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No trip days scheduled on this date.</p>
+                ) : (
+                  <div className="space-y-3">
+                    {selectedEvents.map((ev) => {
+                      const cityStop = ev.trip.cities.find(c => c.id === ev.cityId);
+                      return (
+                        <div key={ev.id} className="p-4 rounded-2xl bg-surface-container-low/70 border border-border/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-semibold text-sm">{ev.trip.name}</span>
+                              <span className="text-[11px] px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
+                                Day {ev.dayNumber}
+                              </span>
+                              {cityStop && (
+                                <span className="text-xs text-muted-foreground flex items-center gap-1">
+                                  <MapPin className="w-3 h-3" /> {cityStop.name}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-muted-foreground mt-1">
+                              {ev.activities.length > 0
+                                ? ev.activities.map(a => a.title).join(' · ')
+                                : 'No activities planned yet'}
+                            </p>
+                          </div>
+                          <Button variant="outline" size="sm" asChild className="shrink-0 self-start sm:self-center">
+                            <Link to={`/trips/${ev.tripId}/edit`}>
+                              <Pencil className="w-3.5 h-3.5 mr-1.5" /> Edit Day
+                            </Link>
+                          </Button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
       )}
 

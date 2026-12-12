@@ -83,6 +83,7 @@
   html, body {
     @apply m-0 p-0 bg-background text-foreground font-sans;
     overscroll-behavior: none;
+    overflow-x: clip;
   }
   
   @media print {
@@ -134,5 +135,17 @@
   .boarding-perforation {
     background-image: radial-gradient(circle at 0 50%, hsl(var(--background)) 7px, transparent 7.5px),
       radial-gradient(circle at 100% 50%, hsl(var(--background)) 7px, transparent 7.5px);
+  }
+
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 }

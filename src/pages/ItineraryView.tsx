@@ -43,40 +43,40 @@ export function ItineraryView() {
     <div className="flex flex-col min-h-[calc(100vh-80px)] bg-background pb-20 md:pb-0">
       
       {/* Hero Section */}
-      <div className="relative h-[30vh] md:h-[40vh] w-full">
+      <div className="relative min-h-[300px] md:min-h-[360px] w-full flex items-end overflow-hidden">
         <img 
           src={activeTrip.coverImage} 
           alt={activeTrip.name} 
-          className="w-full h-full object-cover"
+          className="absolute inset-0 w-full h-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-black/20" />
         
-        <PageContainer className="absolute bottom-0 left-0 right-0 py-8 flex flex-col md:flex-row items-end justify-between gap-4">
-          <div className="text-foreground">
-            <span className="text-xs font-semibold px-2 py-1 bg-primary/20 text-primary rounded-md capitalize mb-3 inline-block backdrop-blur-md">
+        <PageContainer className="relative z-10 py-6 md:py-8 flex flex-col md:flex-row md:items-end justify-between gap-5">
+          <div className="text-foreground min-w-0">
+            <span className="text-xs font-semibold px-2.5 py-1 bg-primary/20 text-primary rounded-full capitalize mb-3 inline-block backdrop-blur-md">
               {activeTrip.status}
             </span>
-            <h1 className="text-4xl md:text-5xl font-heading font-bold mb-4">{activeTrip.name}</h1>
-            <div className="flex flex-wrap items-center gap-6 text-sm font-medium">
-              <span className="flex items-center gap-2"><Calendar className="w-4 h-4 text-muted-foreground" /> {format(parseISO(activeTrip.startDate), 'MMM d, yyyy')} - {format(parseISO(activeTrip.endDate), 'MMM d, yyyy')}</span>
-              <span className="flex items-center gap-2"><Users className="w-4 h-4 text-muted-foreground" /> {activeTrip.travelers} Traveler{activeTrip.travelers !== 1 ? 's' : ''}</span>
-              <span className="flex items-center gap-2"><MapPin className="w-4 h-4 text-muted-foreground" /> {activeTrip.cities.length} Stop{activeTrip.cities.length !== 1 ? 's' : ''}</span>
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-heading font-bold mb-3 break-words">{activeTrip.name}</h1>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm font-medium">
+              <span className="flex items-center gap-1.5"><Calendar className="w-4 h-4 text-muted-foreground shrink-0" /> {format(parseISO(activeTrip.startDate), 'MMM d, yyyy')} - {format(parseISO(activeTrip.endDate), 'MMM d, yyyy')}</span>
+              <span className="flex items-center gap-1.5"><Users className="w-4 h-4 text-muted-foreground shrink-0" /> {activeTrip.travelers} Traveler{activeTrip.travelers !== 1 ? 's' : ''}</span>
+              <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4 text-muted-foreground shrink-0" /> {activeTrip.cities.length} Stop{activeTrip.cities.length !== 1 ? 's' : ''}</span>
             </div>
           </div>
           
-          <div className="flex flex-wrap items-center gap-2 mt-4 md:mt-0 print:hidden">
-            <Button variant="secondary" size="icon" onClick={handlePrint} className="bg-surface/80 backdrop-blur-md shrink-0">
+          <div className="flex flex-wrap items-center gap-2 print:hidden shrink-0">
+            <Button variant="secondary" size="icon" onClick={handlePrint} aria-label="Print itinerary" className="bg-surface/85 backdrop-blur-md shrink-0">
               <Printer className="w-4 h-4" />
             </Button>
-            <Button variant="secondary" onClick={handleExportPDF} className="bg-surface/80 backdrop-blur-md shrink-0">
-              <Download className="w-4 h-4 mr-2 shrink-0" /> Export PDF
+            <Button variant="secondary" size="sm" onClick={handleExportPDF} className="bg-surface/85 backdrop-blur-md shrink-0 sm:h-10 sm:px-5">
+              <Download className="w-4 h-4 mr-1.5 shrink-0" /> Export PDF
             </Button>
-            <Button variant="secondary" onClick={() => setShareOpen(true)} className="bg-surface/80 backdrop-blur-md shrink-0">
-              <Share2 className="w-4 h-4 mr-2 shrink-0" /> Share
+            <Button variant="secondary" size="sm" onClick={() => setShareOpen(true)} className="bg-surface/85 backdrop-blur-md shrink-0 sm:h-10 sm:px-5">
+              <Share2 className="w-4 h-4 mr-1.5 shrink-0" /> Share
             </Button>
-            <Button asChild className="shadow-lg shrink-0">
+            <Button asChild size="sm" className="shadow-lg shrink-0 sm:h-10 sm:px-5">
               <Link to={`/trips/${activeTrip.id}/edit`} className="flex items-center">
-                <Edit3 className="w-4 h-4 mr-2 shrink-0" /> Edit Trip
+                <Edit3 className="w-4 h-4 mr-1.5 shrink-0" /> Edit Trip
               </Link>
             </Button>
           </div>
@@ -99,7 +99,7 @@ export function ItineraryView() {
 
                 <div className="space-y-8">
                   {activeTrip.days.filter(d => d.cityId === city.id).map(day => (
-                    <div key={day.id} className="relative pl-8 md:pl-0 print:break-inside-avoid">
+                    <div key={day.id} className="relative pl-0 print:break-inside-avoid">
                       {/* Desktop layout vs Mobile timeline */}
                       <div className="hidden md:block absolute left-[140px] top-0 bottom-0 w-px bg-border/60" />
                       
@@ -120,7 +120,12 @@ export function ItineraryView() {
                                   <div className="hidden sm:flex w-16 text-sm font-medium text-muted-foreground pt-0.5">
                                     {activity.time || 'Anytime'}
                                   </div>
-                                  <div className="flex-1">
+                                  <div className="flex-1 min-w-0">
+                                    {activity.time && (
+                                      <span className="sm:hidden inline-flex items-center gap-1 text-[11px] font-medium text-primary mb-1">
+                                        <Clock className="w-3 h-3" /> {activity.time}
+                                      </span>
+                                    )}
                                     <h5 className="font-semibold">{activity.title}</h5>
                                     {activity.location && (
                                       <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
